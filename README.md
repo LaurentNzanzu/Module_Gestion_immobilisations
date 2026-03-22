@@ -1,2 +1,60 @@
 # Gestion_des_immobilisations
 Pour le cadre du travail de fin de cycle (projet tutore)
+
+Guide d'installation 
+#Premier jour 
+
+#installation et teste
+#ÉTAPE 1 : Créer le BACKEND (FastAPI)
+1.Créer le dossier
+mkdir gestion_immobilisation
+cd gestion_immobilisation
+mkdir backend
+cd backend
+#2.Créer environnement virtuel
+python -m venv venv
+Activer :
+Windows :
+venv\Scripts\activate
+#3.Installer FastAPI
+pip install fastapi uvicorn
+#4. Créer fichier principal
+
+Créer un fichier  main.py dans backend/app/main.py :
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"message": "Backend fonctionne"}
+#5.Lancer serveur
+uvicorn app.main:app --reload
+
+#Ouvre navigateur :
+
+et lance http://127.0.0.1:8000
+
+Résultat attendu :
+
+{"message": "Backend fonctionne"}
+
+/////////////////////////////////////cote frontend/////////////////////
+Initialiser le projet frontend avec Vite
+/////////////////////////////////////////////
+# Dans le dossier frontend
+cd frontend
+npm create vite@latest . -- --template react
+
+
+
+Commandes d'installation et démarrage
+/////////////////////////////////////
+# Installation des dépendances frontend
+cd frontend
+npm install
+
+# Lancer le serveur de développement Vite
+npm run dev
+
