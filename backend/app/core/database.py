@@ -1,24 +1,40 @@
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, Session
 from .config import settings
 
-SQLALCHEMY_DATABASE_URL = f"postgresql://{settings.POSTGRES_USER}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
-
+# Création du moteur de connexion
 engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20
+    settings.DATABASE_URL,
+    pool_pre_ping=True,        # Vérifie la connexion avant utilisation
+    pool_size=5,               # Nombre de connexions gardées en pool
+    max_overflow=10            # Connexions supplémentaires autorisées
 )
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# Session factory pour interagir avec la BDD
+SessionLocal = sessionmaker(
+    autocommit=False, 
+    autoflush=False, 
+    bind=engine
+)
 
+# Base pour les modèles SQLAlchemy
 Base = declarative_base()
 
-def get_db():
+# Dépendance FastAPI : fournit une session DB par requête
+def get_db() -> Session:
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
+# Fonction utilitaire pour tester la connexion
+def test_connection() -> bool:
+    try:
+        with engine.connect() as conn:
+            conn.execute("SELECT 1")
+        return True
+    except Exception as e:
+        print(f"❌ Erreur de connexion : {e}")
+        return False

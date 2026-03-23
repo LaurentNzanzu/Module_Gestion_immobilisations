@@ -58,3 +58,28 @@ npm install
 # Lancer le serveur de développement Vite
 npm run dev
 
+
+
+# 2 eme jour
+
+
+# 1 Creer le fichier dans  backend/app/core/config.py<-
+
+2 Contenu de backend/.env :
+
+
+# 3 Créez le fichier database.py dans backend/app/core/
+Contenu de backend/app/core/database.py :
+
+
+# 4  Modifiez ou créez backend/app/main.py
+Contenu minimal de backend/app/main.py 
+
+
+# Assurez-vous que le venv est activé
+.\venv\Scripts\activate
+
+# Lancez le serveur avec rechargement automatique
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+
