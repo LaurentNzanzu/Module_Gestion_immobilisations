@@ -1,19 +1,27 @@
+# -*- coding: utf-8 -*-
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 from typing import Optional
+from urllib.parse import quote_plus  # ← IMPORT AJOUTÉ : pour encoder les caractères spéciaux
 
 class Settings(BaseSettings):
     # === Base de données ===
     POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "@@@@"  # ← Changez par votre mot de passe
+    POSTGRES_PASSWORD: str = "@@@@"  # ← Votre mot de passe avec @
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: str = "5432"
     POSTGRES_DB: str = "gestion_immobilisationsDB"
     
-    # Construction de l'URL de connexion
+    # === Construction SÉCURISÉE de l'URL de connexion ===
     @property
     def DATABASE_URL(self) -> str:
-        return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        # Encode le mot de passe pour gérer les caractères spéciaux (@, :, /, etc.)
+        # @@@@ devient %40%40%40%40 dans l'URL
+        encoded_password = quote_plus(self.POSTGRES_PASSWORD)
+        return (
+            f"postgresql://{self.POSTGRES_USER}:{encoded_password}"
+            f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
     
     # === Sécurité JWT ===
     SECRET_KEY: str = "Ton_Code_Securite_3000"

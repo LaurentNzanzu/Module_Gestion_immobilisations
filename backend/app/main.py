@@ -1,20 +1,45 @@
-from fastapi import FastAPI
+# -*- coding: utf-8 -*-
+from fastapi import FastAPI, HTTPException, status
 from sqlalchemy import text
-from app.core.database import engine, get_db
+from app.core.database import engine, Base, get_db
 from app.core.config import settings
+import app.models  # ⚠️ IMPORTANT : Import pour que SQLAlchemy connaisse les modèles
 
 app = FastAPI(
     title=settings.APP_NAME,
+    description="API de gestion des immobilisations",
+    version="1.0.0",
     debug=settings.DEBUG
 )
 
+# === Événement de démarrage : création des tables ===
+@app.on_event("startup")
+def init_database():
+    """
+    Crée automatiquement les tables dans la base de données au démarrage.
+    ⚠️ À utiliser uniquement en développement. En production, utiliser Alembic pour les migrations.
+    """
+    try:
+        Base.metadata.create_all(bind=engine)
+        print("✅ Tables de la base de données créées avec succès")
+    except Exception as e:
+        print(f"❌ Erreur lors de la création des tables : {e}")
+        raise
+
+# === Endpoints de test ===
+
 @app.get("/")
-def root():
-    return {"message": "API Gestion Immobilisations - OK"}
+def read_root():
+    """Endpoint racine - Vérification que l'API fonctionne"""
+    return {
+        "message": "API Gestion des Immobilisations",
+        "version": "1.0.0",
+        "status": "running"
+    }
 
 @app.get("/test-db")
-def test_db():
-    """Endpoint de test de connexion à la base de données"""
+def test_database_connection():
+    """Test de connexion à la base de données"""
     try:
         with engine.connect() as conn:
             result = conn.execute(text("SELECT 1 as test"))
@@ -25,22 +50,24 @@ def test_db():
             "result": value
         }
     except Exception as e:
-        return {
-            "status": "error",
-            "message": str(e)
-        }, 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erreur de connexion à la base de données : {str(e)}"
+        )
 
 @app.get("/health")
 def health_check():
-    """Endpoint de santé globale"""
-    db_ok = True
+    """Endpoint de santé globale de l'application"""
+    db_status = "unknown"
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-    except:
-        db_ok = False
+        db_status = "connected"
+    except Exception:
+        db_status = "disconnected"
     
     return {
-        "status": "healthy" if db_ok else "unhealthy",
-        "database": "connected" if db_ok else "disconnected"
+        "status": "healthy" if db_status == "connected" else "unhealthy",
+        "database": db_status,
+        "app_name": settings.APP_NAME
     }
