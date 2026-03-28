@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 from pydantic_settings import BaseSettings
 from functools import lru_cache
-from typing import Optional
-from urllib.parse import quote_plus  # ← IMPORT AJOUTÉ : pour encoder les caractères spéciaux
+from typing import Optional, List  # ← AJOUTÉ: import List
+from urllib.parse import quote_plus
 
 class Settings(BaseSettings):
     # === Base de données ===
@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "Ton_Code_Securite_3000"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
+    # === CORS Configuration (NOUVEAU) ===
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",      # Frontend React/Vue par défaut
+        "http://localhost:8000",      # Backend lui-même
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8000",
+        # Ajoutez d'autres origines si nécessaire
+        # "http://votre-domaine.com",
+    ]
     
     # === Application ===
     APP_NAME: str = "Gestion Immobilisations"

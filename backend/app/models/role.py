@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
+"""
+Modèle représentant un rôle utilisateur dans le système RBAC
+"""
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, Table, ForeignKey
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.core.database import Base
+from .permission import role_permissions  # ← Import de la table d'association
 import logging
 
 logger = logging.getLogger(__name__)
@@ -10,58 +14,55 @@ logger = logging.getLogger(__name__)
 
 class Role(Base):
     """
-    Modèle représentant un rôle utilisateur dans le système RBAC.
-    Rôles possibles : ADMIN, DG, COMPTABLE, TECHNICIEN, CAISSE
+    Modèle représentant un rôle utilisateur (ADMIN, DG, COMPTABLE, TECHNICIEN, CAISSE)
     """
     __tablename__ = "roles"
 
     # === Champs de la table ===
-    id = Column(Integer, primary_key=True, index=True)  # Géré manuellement via get_next_id()
-    nom = Column(String(50), unique=True, nullable=False, index=True)  # Ex: "ADMIN", "DG"
-    description = Column(Text, nullable=True)  # Description détaillée du rôle
-    actif = Column(Boolean, default=True, nullable=False)  # Le rôle est-il actif ?
+    # ⚠️ IMPORTANT : Doit s'appeler 'id_role' pour correspondre aux ForeignKeys
+    id_role = Column(Integer, primary_key=True, index=True, autoincrement=True)
     
-    # === Timestamps automatiques ===
+    nom = Column(String(50), unique=True, nullable=False, index=True)  # Ex: "ADMIN"
+    description = Column(Text, nullable=True)
+    actif = Column(Boolean, default=True, nullable=False)
+    
+    # === Timestamps ===
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
     # === Relations ===
-    # Un rôle peut avoir plusieurs utilisateurs
-    utilisateurs = relationship("Utilisateur", back_populates="role", cascade="all, delete-orphan")
+    # Many-to-Many avec Permission via table d'association
+    permissions = relationship(
+        "Permission",
+        secondary=role_permissions,
+        back_populates="roles"
+    )
+    
+    # One-to-Many avec Utilisateur
+    utilisateurs = relationship(
+        "Utilisateur",
+        back_populates="role",
+        foreign_keys="Utilisateur.role_id"
+    )
 
     # === Méthodes utilitaires ===
     def __repr__(self):
-        return f"<Role(id={self.id}, nom='{self.nom}', actif={self.actif})>"
+        return f"<Role(id_role={self.id_role}, nom='{self.nom}', actif={self.actif})>"
 
     def to_dict(self):
-        """Convertit le rôle en dictionnaire pour les réponses API"""
         return {
-            "id": self.id,
+            "id": self.id_role,
             "nom": self.nom,
             "description": self.description,
             "actif": self.actif,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None
+            "permissions": [p.nom for p in self.permissions]
         }
 
     @staticmethod
     def get_next_id(db) -> int:
-        """
-        Calcule le prochain ID disponible pour un nouveau rôle.
-        Méthode personnalisée (pas d'autoincrement SQL).
-        
-        Args:
-            db: Session SQLAlchemy
-            
-        Returns:
-            int: Le prochain ID disponible
-        """
+        """Calcule le prochain ID disponible (méthode personnalisée)"""
         try:
-            # Récupérer le rôle avec l'ID le plus élevé
-            last_role = db.query(Role).order_by(Role.id.desc()).first()
-            if last_role and last_role.id:
-                return last_role.id + 1
-            return 1  # Premier rôle
-        except Exception as e:
-            logger.error(f"Erreur lors du calcul du prochain ID pour Role: {e}")
-            raise
+            last = db.query(Role).order_by(Role.id_role.desc()).first()
+            return last.id_role + 1 if last and last.id_role else 1
+        except:
+            return 1
