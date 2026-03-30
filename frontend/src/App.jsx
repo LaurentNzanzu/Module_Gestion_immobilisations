@@ -1,72 +1,82 @@
 // frontend/src/App.jsx
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';  // ← ✅ IMPORT DÉPLACÉ ICI
+
+// Contexte d'authentification
+import { AuthProvider } from './context/AuthContext';
+
+// Pages publiques
 import LoginPage from './pages/LoginPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
+
+// Pages protégées
+import Dashboard from './pages/Dashboard';
+
+// Layout et protection des routes
+import Layout from './components/common/Layout';
 import ProtectedRoute from './routes/ProtectedRoute';
+
+// Styles globaux
 import './styles/main.css';
-
-// Composant Dashboard temporaire
-const Dashboard = () => {
-  const { user } = useAuth();  // ← ✅ Maintenant useAuth est disponible
-  
-  return (
-    <div className="dashboard">
-      <div className="dashboard-header">
-        <h1>Bienvenue {user?.prenom} {user?.nom} 👋</h1>
-        <p className="dashboard-subtitle">Tableau de bord - Phase 1</p>
-      </div>
-      
-      {user?.roles && (
-        <div className="user-roles">
-          <h3>Vos rôles :</h3>
-          <div className="roles-list">
-            {user.roles.map((role) => (
-              <span key={role} className="role-badge">{role}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="dashboard-content">
-        <div className="info-card">
-          <h3>🔐 Authentification réussie</h3>
-          <p>Vous êtes connecté en tant que : <strong>{user?.email}</strong></p>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 function App() {
   return (
     <Router>
       <AuthProvider>
         <Routes>
-          {/* Routes publiques */}
+          {/* ==================== ROUTES PUBLIQUES ==================== */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-          {/* Routes protégées */}
-          <Route 
-            path="/" 
+          {/* ==================== ROUTES PROTÉGÉES AVEC LAYOUT ==================== */}
+          <Route
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <Layout />
               </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/dashboard" 
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } 
-          />
+            }
+          >
+            {/* Redirection racine vers dashboard */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            
+            {/* Dashboard principal */}
+            <Route path="/dashboard" element={<Dashboard />} />
+            
+            {/* ==================== AUTRES ROUTES À AJOUTER ICI ==================== */}
+            {/* Utilisateurs (Admin uniquement) */}
+            {/* <Route path="/utilisateurs" element={<ListeUtilisateurs />} /> */}
+            {/* <Route path="/utilisateurs/nouveau" element={<NouveauUtilisateur />} /> */}
+            {/* <Route path="/utilisateurs/:id" element={<FicheUtilisateur />} /> */}
+            
+            {/* Biens */}
+            {/* <Route path="/biens" element={<ListeBiens />} /> */}
+            {/* <Route path="/biens/nouveau" element={<NouveauBien />} /> */}
+            {/* <Route path="/biens/:id" element={<FicheBien />} /> */}
+            
+            {/* Pannes */}
+            {/* <Route path="/pannes" element={<ListePannes />} /> */}
+            {/* <Route path="/pannes/declaration" element={<DeclarationPanne />} /> */}
+            
+            {/* Maintenances */}
+            {/* <Route path="/maintenances" element={<PlanningMaintenance />} /> */}
+            
+            {/* Amortissements */}
+            {/* <Route path="/amortissements" element={<ListeAmortissements />} /> */}
+            
+            {/* Validations */}
+            {/* <Route path="/validations" element={<ValidationsEnAttente />} /> */}
+            
+            {/* Rapports */}
+            {/* <Route path="/rapports" element={<RapportsFinanciers />} /> */}
+            
+            {/* Audit */}
+            {/* <Route path="/audit" element={<JournalAudit />} /> */}
+            
+            {/* Paramètres (Admin) */}
+            {/* <Route path="/parametres" element={<ParametresSysteme />} /> */}
+          </Route>
 
-          {/* Route 404 */}
+          {/* ==================== ROUTE 404 ==================== */}
           <Route path="*" element={<Navigate to="/unauthorized" replace />} />
         </Routes>
       </AuthProvider>
