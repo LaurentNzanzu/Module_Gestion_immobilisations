@@ -1,15 +1,18 @@
+// frontend/src/services/api.js
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
+// ✅ Syntaxe Vite pour les variables d'environnement
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 10000,
 });
 
-// Intercepteur pour ajouter le token à chaque requête
+// Intercepteur de requête - Ajout automatique du token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token');
@@ -19,17 +22,17 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    console.error('Erreur intercepteur requête:', error);
     return Promise.reject(error);
   }
 );
 
-// Intercepteur pour gérer les erreurs de réponse
+// Intercepteur de réponse - Gestion tokens expirés
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // Si token expiré et qu'on n'a pas déjà essayé de rafraîchir
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
@@ -50,7 +53,6 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
         return api(originalRequest);
       } catch (refreshError) {
-        // Échec du rafraîchissement - déconnexion
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('user');
