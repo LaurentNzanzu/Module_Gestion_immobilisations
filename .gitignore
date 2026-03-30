@@ -43,3 +43,5 @@ logs/
 
 # Database (optionnel - à pousser seulement si schéma vide)
 # database/*.db
+*.key
+*.pem
