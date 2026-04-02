@@ -1,8 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Package models - Export des modèles SQLAlchemy
-IMPORTANT : Ordre d'import crucial pour la résolution des relations
-"""
+
 # 1. D'abord permission (définit role_permissions)
 from .permission import Permission, role_permissions
 
@@ -14,6 +10,10 @@ from .utilisateur import Utilisateur
 
 # 4. Puis JournalAudit (utilise Utilisateur)
 from .journal_audit import JournalAudit
+from .bien import Bien, EtatBien
+from .vehicule import Vehicule
+from .machine import Machine
+from .ordinateur import Ordinateur
 
 __all__ = [
     "Permission",
@@ -21,4 +21,9 @@ __all__ = [
     "Role",
     "Utilisateur", 
     "JournalAudit",
+    "Bien",
+    "EtatBien",
+    "Vehicule",
+    "Machine",
+    "Ordinateur"
 ]

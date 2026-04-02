@@ -16,6 +16,11 @@ Exemple d'utilisation :
 """
 from typing import Optional, Dict
 from fastapi import APIRouter
+from .biens import router as biens_router
+from .vehicules import router as vehicules_router
+from .machines import router as machines_router
+from .ordinateurs import router as ordinateurs_router
+from .qr_code import router as qr_code_router
 
 
 # =============================================================================
@@ -127,4 +132,9 @@ __all__ = [
     "get_router",
     "get_all_active_routers",
     "register_routers",
+    "biens_router",
+    "vehicules_router",
+    "machines_router",
+    "ordinateurs_router",
+    "qr_code_router"
 ]
