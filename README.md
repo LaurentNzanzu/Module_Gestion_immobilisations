@@ -82,4 +82,7 @@ Contenu minimal de backend/app/main.py
 # Lancez le serveur avec rechargement automatique
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
+#installation de qr code
+pip install qrcode
+
 
