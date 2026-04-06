@@ -27,10 +27,10 @@ class Bien(Base):
     date_creation = Column(DateTime, default=datetime.utcnow)
     
     # Relations
-    amortissements = relationship("Amortissement", back_populates="bien")
-    pannes = relationship("Panne", back_populates="bien")
-    maintenances = relationship("Maintenance", back_populates="bien")
-    ecritures_comptables = relationship("EcritureComptable", back_populates="bien")
+   # amortissements = relationship("Amortissement", back_populates="bien")
+    #pannes = relationship("Panne", back_populates="bien")
+    #maintenances = relationship("Maintenance", back_populates="bien")
+    #ecritures_comptables = relationship("EcritureComptable", back_populates="bien")
     
     # Discriminator pour l'héritage
     type_bien = Column(String(50))

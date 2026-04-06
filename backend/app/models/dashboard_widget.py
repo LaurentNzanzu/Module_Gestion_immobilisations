@@ -1,3 +1,4 @@
+# backend/app/models/dashboard_widget.py
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 from ..core.database import Base
@@ -10,9 +11,9 @@ class DashboardWidget(Base):
     type = Column(String(50), nullable=False)
     position = Column(Integer, default=0)
     visibilite = Column(Boolean, default=True)
-    id_role = Column(Integer, ForeignKey('roles.id_role'), nullable=False)
+    id_role = Column(Integer, ForeignKey('roles.id_role', ondelete='CASCADE'), nullable=False)
     can_view = Column(Boolean, default=True)
     can_edit = Column(Boolean, default=False)
     
-    # Relationship
+    # ✅ Relation corrigée - Utiliser une chaîne
     role = relationship("Role", back_populates="dashboard_widgets")

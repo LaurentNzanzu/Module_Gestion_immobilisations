@@ -86,3 +86,12 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 pip install qrcode
 
 
+#Pour today je modifier la base de donnees 
+-- Supprimer les données existantes
+DELETE FROM role_permissions;
+DELETE FROM dashboard_widgets;
+DELETE FROM utilisateurs;
+DELETE FROM permissions;
+DELETE FROM roles;
+
+
