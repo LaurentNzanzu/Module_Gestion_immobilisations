@@ -8,13 +8,27 @@ const authService = {
         params: { email, mot_de_passe }
       });
 
-      const token = response.data.token;
-      const user = response.data.user;
+      console.log('✅ Login response:', response.data);
       
-      if (token && user) {
-        localStorage.setItem('access_token', token.access_token);
-        localStorage.setItem('refresh_token', token.refresh_token);
-        localStorage.setItem('user', JSON.stringify(user));
+      // ✅ Stocker les tokens
+      if (response.data.token) {
+        localStorage.setItem('access_token', response.data.token.access_token);
+        localStorage.setItem('refresh_token', response.data.token.refresh_token);
+      }
+      
+      // ✅ Stocker l'utilisateur avec rôles normalisés
+      if (response.data.user) {
+        // ✅ S'assurer que les rôles sont un tableau
+        let userData = { ...response.data.user };
+        if (userData.roles && typeof userData.roles === 'string') {
+          userData.roles = [userData.roles];
+        } else if (!userData.roles && userData.role) {
+          userData.roles = [userData.role];
+        } else if (!userData.roles) {
+          userData.roles = [];
+        }
+        
+        localStorage.setItem('user', JSON.stringify(userData));
       }
 
       return { success: true, data: response.data };
@@ -22,9 +36,7 @@ const authService = {
       console.error('Erreur login:', error);
       return {
         success: false,
-        error: error.response && error.response.data && error.response.data.detail 
-          ? error.response.data.detail 
-          : 'Erreur de connexion'
+        error: error.response?.data?.detail || 'Erreur de connexion'
       };
     }
   },
@@ -44,13 +56,23 @@ const authService = {
   getCurrentUser: async () => {
     try {
       const response = await api.get('/auth/me');
-      return { success: true, data: response.data };
+      
+      // ✅ Normaliser les rôles
+      let userData = { ...response.data };
+      if (userData.roles && typeof userData.roles === 'string') {
+        userData.roles = [userData.roles];
+      } else if (!userData.roles && userData.role) {
+        userData.roles = [userData.role];
+      } else if (!userData.roles) {
+        userData.roles = [];
+      }
+      
+      return { success: true, data: userData };
     } catch (error) {
+      console.error('Erreur getCurrentUser:', error);
       return {
         success: false,
-        error: error.response && error.response.data && error.response.data.detail
-          ? error.response.data.detail
-          : 'Erreur de récupération'
+        error: error.response?.data?.detail || 'Erreur de récupération'
       };
     }
   },
@@ -63,7 +85,12 @@ const authService = {
     const userStr = localStorage.getItem('user');
     if (userStr) {
       try {
-        return JSON.parse(userStr);
+        const user = JSON.parse(userStr);
+        // ✅ Normaliser les rôles
+        if (user.roles && typeof user.roles === 'string') {
+          user.roles = [user.roles];
+        }
+        return user;
       } catch (e) {
         return null;
       }
@@ -73,21 +100,22 @@ const authService = {
 
   hasRole: (role) => {
     const user = authService.getUser();
-    if (!user || !user.roles) return false;
-    // ✅ Remplacer ?. par vérification classique
-    return user.roles.indexOf && user.roles.indexOf(role) !== -1;
+    if (!user || !user.roles || !Array.isArray(user.roles)) return false;
+    
+    const normalizedRole = String(role).trim().toUpperCase();
+    return user.roles.some(r => String(r).trim().toUpperCase() === normalizedRole);
   },
 
   hasAnyRole: (roles) => {
     const user = authService.getUser();
-    if (!user || !user.roles) return false;
-    // ✅ Boucle classique au lieu de .some() avec optional chaining
-    for (let i = 0; i < roles.length; i++) {
-      if (user.roles.indexOf && user.roles.indexOf(roles[i]) !== -1) {
-        return true;
-      }
-    }
-    return false;
+    if (!user || !user.roles || !Array.isArray(user.roles)) return false;
+    
+    if (!Array.isArray(roles)) roles = [roles];
+    const normalizedRoles = roles.map(r => String(r).trim().toUpperCase());
+    
+    return normalizedRoles.some(role => 
+      user.roles.some(r => String(r).trim().toUpperCase() === role)
+    );
   }
 };
 

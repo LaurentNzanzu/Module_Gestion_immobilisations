@@ -123,26 +123,26 @@ class AuthService:
         """Recherche un utilisateur par son ID"""
         return db.query(Utilisateur).filter(Utilisateur.id == user_id).first()
     
+      
     @staticmethod
     def get_user_roles(db: Session, user: Utilisateur) -> List[str]:
         """
-        Récupère la liste des noms de rôles d'un utilisateur.
-        
-        ⚠️ CORRECTION : Un utilisateur a UN seul rôle (relation Many-to-One)
-        Donc on accède à user.role (singulier), pas user.roles
-        
-        Args:
-            db: Session SQLAlchemy
-            user: Utilisateur
-            
-        Returns:
-            List[str]: Liste des noms de rôles (ex: ["ADMIN"])
+        Retourne les rôles d'un utilisateur sous forme de liste.
+        Garantit toujours le retour d'une liste, jamais None.
         """
-        # ✅ CORRECTION : user.role (singulier) au lieu de user.roles
-        if user.role:
-            return [user.role.nom]  # Retourne une liste avec un seul élément
-        return []  # Retourne liste vide si pas de rôle assigné
-    
+        try:
+            if user and user.role:
+                # ✅ Supprime les espaces, met en majuscules, retourne une liste
+                role_name = user.role.nom.strip().upper()
+                logger.info(f"✅ Rôle trouvé pour {user.email}: {role_name}")
+                return [role_name]
+            else:
+                logger.warning(f"⚠️ Aucun rôle trouvé pour l'utilisateur {user.email if user else 'Unknown'}")
+                return []  # ✅ Toujours retourner une liste vide, pas None
+        except Exception as e:
+            logger.error(f"❌ Erreur lors de la récupération des rôles: {e}")
+            return []  # ✅ Toujours retourner une liste en cas d'erreur
+        
     @staticmethod
     def refresh_access_token(refresh_token: str, db: Session) -> dict:
         """

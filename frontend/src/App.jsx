@@ -31,7 +31,7 @@ function App() {
           {/* ==================== ROUTES PROTÉGÉES AVEC LAYOUT ==================== */}
           <Route
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={['ADMIN']}>
                 <Layout />
               </ProtectedRoute>
             }

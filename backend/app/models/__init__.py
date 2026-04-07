@@ -14,6 +14,7 @@ from .bien import Bien, EtatBien
 from .vehicule import Vehicule
 from .machine import Machine
 from .ordinateur import Ordinateur
+from app.models.dashboard_widget import DashboardWidget
 
 __all__ = [
     "Permission",
@@ -25,5 +26,6 @@ __all__ = [
     "EtatBien",
     "Vehicule",
     "Machine",
-    "Ordinateur"
+    "Ordinateur",
+    "DashboardWidget"
 ]
