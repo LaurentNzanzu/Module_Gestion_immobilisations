@@ -29,22 +29,52 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     return children;
   }
 
-  // ✅ Vérification des rôles avec normalisation
+  // ✅ Fonction pour normaliser un rôle
+  const normalizeRole = (role) => {
+    if (!role) return '';
+    return String(role).trim().toUpperCase();
+  };
+
+  // ✅ Récupération et normalisation des rôles utilisateur
   let userRoles = [];
   
   if (user) {
+    // Cas 1: user.roles est un tableau
     if (Array.isArray(user.roles)) {
       userRoles = user.roles;
-    } else if (typeof user.roles === 'string') {
+    }
+    // Cas 2: user.roles est une chaîne
+    else if (typeof user.roles === 'string') {
       userRoles = [user.roles];
-    } else if (user.role) {
+    }
+    // Cas 3: user.role existe
+    else if (user.role) {
       userRoles = [user.role];
     }
   }
   
+  // ✅ Si userRoles est vide, essayer depuis localStorage directement
+  if (userRoles.length === 0) {
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        if (Array.isArray(parsedUser.roles)) {
+          userRoles = parsedUser.roles;
+        } else if (typeof parsedUser.roles === 'string') {
+          userRoles = [parsedUser.roles];
+        } else if (parsedUser.role) {
+          userRoles = [parsedUser.role];
+        }
+      }
+    } catch (e) {
+      console.error('Erreur lecture localStorage:', e);
+    }
+  }
+  
   // ✅ Normalisation des rôles
-  userRoles = userRoles.map(r => String(r).trim().toUpperCase());
-  const normalizedAllowedRoles = allowedRoles.map(r => String(r).trim().toUpperCase());
+  userRoles = userRoles.map(normalizeRole).filter(r => r !== '');
+  const normalizedAllowedRoles = allowedRoles.map(normalizeRole).filter(r => r !== '');
   
   // ✅ Vérifier si l'utilisateur a au moins un des rôles requis
   const hasAccess = normalizedAllowedRoles.some(allowedRole => 
@@ -52,8 +82,10 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   );
   
   console.log('🔍 Vérification accès:', {
-    userRoles,
-    normalizedAllowedRoles,
+    userRolesRaw: user.roles,
+    userRolesNormalized: userRoles,
+    allowedRolesRaw: allowedRoles,
+    allowedRolesNormalized: normalizedAllowedRoles,
     hasAccess
   });
   

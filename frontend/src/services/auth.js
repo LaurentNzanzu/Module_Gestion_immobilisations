@@ -1,6 +1,25 @@
 // frontend/src/services/auth.js
 import api from './api';
 
+// ✅ Fonction de normalisation des rôles
+const normalizeRoles = (userData) => {
+  if (!userData) return [];
+  
+  let roles = [];
+  
+  if (Array.isArray(userData.roles)) {
+    roles = userData.roles;
+  } else if (typeof userData.roles === 'string') {
+    roles = [userData.roles];
+  } else if (userData.role) {
+    roles = [userData.role];
+  } else if (userData.role_nom) {
+    roles = [userData.role_nom];
+  }
+  
+  return roles.map(r => String(r).trim().toUpperCase());
+};
+
 const authService = {
   login: async (email, mot_de_passe) => {
     try {
@@ -8,32 +27,25 @@ const authService = {
         params: { email, mot_de_passe }
       });
 
-      console.log('✅ Login response:', response.data);
+      console.log('📡 Réponse login:', response.data);
       
-      // ✅ Stocker les tokens
-      if (response.data.token) {
+      if (response.data.token && response.data.user) {
+        // ✅ Normaliser les rôles avant stockage
+        const normalizedUser = {
+          ...response.data.user,
+          roles: normalizeRoles(response.data.user)
+        };
+        
         localStorage.setItem('access_token', response.data.token.access_token);
         localStorage.setItem('refresh_token', response.data.token.refresh_token);
-      }
-      
-      // ✅ Stocker l'utilisateur avec rôles normalisés
-      if (response.data.user) {
-        // ✅ S'assurer que les rôles sont un tableau
-        let userData = { ...response.data.user };
-        if (userData.roles && typeof userData.roles === 'string') {
-          userData.roles = [userData.roles];
-        } else if (!userData.roles && userData.role) {
-          userData.roles = [userData.role];
-        } else if (!userData.roles) {
-          userData.roles = [];
-        }
+        localStorage.setItem('user', JSON.stringify(normalizedUser));
         
-        localStorage.setItem('user', JSON.stringify(userData));
+        console.log('✅ Utilisateur stocké avec rôles:', normalizedUser.roles);
       }
 
       return { success: true, data: response.data };
     } catch (error) {
-      console.error('Erreur login:', error);
+      console.error('❌ Erreur login:', error);
       return {
         success: false,
         error: error.response?.data?.detail || 'Erreur de connexion'
@@ -47,9 +59,7 @@ const authService = {
     } catch (error) {
       console.error('Erreur logout:', error);
     } finally {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
-      localStorage.removeItem('user');
+      localStorage.clear();
     }
   },
 
@@ -57,17 +67,12 @@ const authService = {
     try {
       const response = await api.get('/auth/me');
       
-      // ✅ Normaliser les rôles
-      let userData = { ...response.data };
-      if (userData.roles && typeof userData.roles === 'string') {
-        userData.roles = [userData.roles];
-      } else if (!userData.roles && userData.role) {
-        userData.roles = [userData.role];
-      } else if (!userData.roles) {
-        userData.roles = [];
-      }
+      const normalizedUser = {
+        ...response.data,
+        roles: normalizeRoles(response.data)
+      };
       
-      return { success: true, data: userData };
+      return { success: true, data: normalizedUser };
     } catch (error) {
       console.error('Erreur getCurrentUser:', error);
       return {
@@ -86,9 +91,9 @@ const authService = {
     if (userStr) {
       try {
         const user = JSON.parse(userStr);
-        // ✅ Normaliser les rôles
-        if (user.roles && typeof user.roles === 'string') {
-          user.roles = [user.roles];
+        // ✅ S'assurer que les rôles sont un tableau normalisé
+        if (!Array.isArray(user.roles)) {
+          user.roles = normalizeRoles(user);
         }
         return user;
       } catch (e) {

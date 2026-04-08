@@ -6,12 +6,12 @@ import enum
 from ..core.database import Base
 
 class EtatBien(enum.Enum):
-    NEUF = "neuf"
-    BON = "bon"
-    USAGE = "usage"
-    PANNE = "panne"
-    REFORME = "reforme"
-    MAINTENANCE = "maintenance"
+    NEUF = "NEUF"
+    BON = "BON"
+    USAGE = "USAGE"
+    PANNE = "PANNE"
+    REFORME = "REFORME"
+    MAINTENANCE = "MAINTENANCE"
 
 class Bien(Base):
     __tablename__ = "biens"

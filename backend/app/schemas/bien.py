@@ -5,12 +5,12 @@ from decimal import Decimal
 from enum import Enum
 
 class EtatBienEnum(str, Enum):
-    NEUF = "neuf"
-    BON = "bon"
-    USAGE = "usage"
-    PANNE = "panne"
-    REFORME = "reforme"
-    MAINTENANCE = "maintenance"
+    NEUF = "NEUF"
+    BON = "BON"
+    USAGE = "USAGE"
+    PANNE = "PANNE"
+    REFORME = "REFORME"
+    MAINTENANCE = "MAINTENANCE"
 
 class BienBase(BaseModel):
     date_acquisition: date

@@ -2,12 +2,14 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional
+import uuid
+from datetime import datetime
 from ..models.bien import Bien, EtatBien
 from ..models.vehicule import Vehicule
 from ..models.machine import Machine
 from ..models.ordinateur import Ordinateur
 from ..schemas.bien import BienCreate, BienUpdate
-import uuid
+from .qr_code_service import QRCodeService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -24,12 +26,49 @@ class BienService:
         self.db = db
 
     def _generate_qr_code(self, type_bien: str) -> str:
-        """Génère un code QR unique au format QR-{PREFIX}-{HEX}"""
-        prefix = PREFIX_MAPPING.get(type_bien, "GEN")
-        unique_part = uuid.uuid4().hex[:6].upper()
-        return f"QR-{prefix}-{unique_part}"
+        """
+        Génère un code QR unique pour un bien
+        
+        Args:
+            type_bien: Type de bien (vehicule, machine, ordinateur)
+            
+        Returns:
+            str: Code QR unique
+        """
+        prefix = PREFIX_MAPPING.get(type_bien, "BIEN")
+        
+        # Générer un code unique avec préfixe, timestamp et UUID
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        unique_id = str(uuid.uuid4())[:8].upper()
+        
+        qr_code = f"{prefix}-{timestamp}-{unique_id}"
+        
+        return qr_code
+    
+    def generate_and_save_qr_code(self, bien: Bien) -> str:
+        """
+        Génère le fichier QR code et le sauvegarde
+        
+        Args:
+            bien: Instance du bien
+            
+        Returns:
+            str: Chemin du fichier QR code
+        """
+        qr_service = QRCodeService()
+        
+        # Génération du QR code en bytes
+        qr_image = qr_service.generate_qr_code(data=bien.qr_code, bien_id=bien.id_bien)
+        
+        # Sauvegarde du fichier
+        file_path = qr_service.generate_qr_file_path(bien.qr_code)
+        
+        with open(file_path, 'wb') as f:
+            f.write(qr_image)
+        
+        return str(file_path)
 
-    def create_bien(self, bien_data: BienCreate) -> Bien:  # ✅ CORRIGÉ LIGNE ~20
+    def create_bien(self, bien_data: BienCreate) -> Bien:
         """Crée un nouveau bien avec génération automatique du QR code"""
         qr_code = self._generate_qr_code(bien_data.type_bien)
         
@@ -104,13 +143,12 @@ class BienService:
         
         return query.offset(skip).limit(limit).all()
 
-    def update_bien(self, bien_id: int, bien_data: BienUpdate) -> Optional[Bien]:  # ✅ CORRIGÉ LIGNE ~101
+    def update_bien(self, bien_id: int, bien_data: BienUpdate) -> Optional[Bien]:
         """Met à jour un bien"""
         bien = self.get_bien_by_id(bien_id)
         if not bien:
             return None
         
-        # Conversion sécurisée des données (compatible Pydantic v2)
         update_data = bien_data.model_dump(exclude_unset=True)
         
         for field, value in update_data.items():

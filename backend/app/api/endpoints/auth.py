@@ -122,3 +122,74 @@ def get_current_user_info(
         est_actif=current_user.est_actif,
         last_login=current_user.last_login
     )
+
+
+# ✅ NOUVEAU : Route logout ajoutée
+@router.post("/logout", response_model=LogoutResponse, status_code=status.HTTP_200_OK)
+def logout(
+    current_user: Utilisateur = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> Any:
+    """Déconnexion de l'utilisateur"""
+    logger.info(f"✅ Déconnexion - User: {current_user.email}")
+    
+    # Optionnel : Invalider le token en base (si vous avez une blacklist)
+    # AuditService.log_action(db, current_user.id, "auth", current_user.id, "LOGOUT", None, None)
+    
+    return LogoutResponse(
+        message="Déconnexion réussie",
+        success=True
+    )
+
+
+# ✅ NOUVEAU : Route refresh token (optionnelle mais recommandée)
+@router.post("/refresh", response_model=Token)
+def refresh_token(
+    refresh_token: str,
+    db: Session = Depends(get_db)
+) -> Any:
+    """Rafraîchir le token d'accès"""
+    try:
+        from ...core.security import decode_token, create_access_token
+        from datetime import timedelta
+        
+        payload = decode_token(refresh_token)
+        
+        # Vérifier que c'est bien un refresh token
+        if payload.get("type") != "refresh":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token invalide"
+            )
+        
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token invalide"
+            )
+        
+        # Vérifier que l'utilisateur existe toujours
+        user = db.query(Utilisateur).filter(Utilisateur.id == int(user_id)).first()
+        if not user or not user.est_actif:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Utilisateur invalide ou désactivé"
+            )
+        
+        # Créer un nouveau access token
+        new_access_token = create_access_token(user.id)
+        
+        return Token(
+            access_token=new_access_token,
+            refresh_token=refresh_token,  # Garder le même refresh token
+            token_type="bearer",
+            expires_in=30  # 30 minutes
+        )
+        
+    except Exception as e:
+        logger.error(f"Erreur refresh token: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token invalide ou expiré"
+        )
