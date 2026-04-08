@@ -94,4 +94,13 @@ DELETE FROM utilisateurs;
 DELETE FROM permissions;
 DELETE FROM roles;
 
+pour today 
+npm install @mui/material @mui/icons-material @emotion/react @emotion/styled
+
+# installation du bibl pour le qr code du cote du backend
+(venv) PS C:\Users\Laurent\OneDrive\Documents\TEAM 719\gestion-immobilisations\backend> pip install qrcode[pil] opencv-python pyzbar
+>>
+
+# installation du biblo du cote du frontend
+npm install html5-qrcode
 

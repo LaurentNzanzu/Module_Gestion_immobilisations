@@ -9,15 +9,53 @@ import { AuthProvider } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 
-// Pages protégées
-import Dashboard from './pages/Dashboard';
-
 // Layout et protection des routes
 import Layout from './components/common/Layout';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 // Styles globaux
 import './styles/main.css';
+
+// ==================== IMPORTS DES COMPOSANTS ====================
+
+// Dashboard
+import Dashboard from './pages/Dashboard';
+
+// ✅ Biens (IMPORTÉS et PRÊTS À L'EMPLOI)
+import ListeBiens from './components/biens/ListeBiens';
+import NouveauBien from './components/biens/nouveau/NouveauBien';
+//import FicheBien from './components/biens/FicheBien';
+//import EditBien from './components/biens/EditBien';
+
+// Utilisateurs (Admin uniquement) - À décommenter quand les fichiers existent
+// import ListeUtilisateurs from './components/utilisateurs/ListeUtilisateurs';
+// import NouveauUtilisateur from './components/utilisateurs/NouveauUtilisateur';
+// import FicheUtilisateur from './components/utilisateurs/FicheUtilisateur';
+
+// Pannes (Technicien) - À décommenter quand les fichiers existent
+// import ListePannes from './components/pannes/ListePannes';
+// import DeclarationPanne from './components/pannes/DeclarationPanne';
+
+// Maintenances - À décommenter quand les fichiers existent
+// import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
+
+// Amortissements (Comptable) - À décommenter quand les fichiers existent
+// import ListeAmortissements from './components/amortissements/ListeAmortissements';
+
+// Validations (DG) - À décommenter quand les fichiers existent
+// import ValidationsEnAttente from './components/validations/ValidationsEnAttente';
+
+// Pièces (Caisse) - À décommenter quand les fichiers existent
+// import ListePieces from './components/pieces/ListePieces';
+
+// Rapports - À décommenter quand les fichiers existent
+// import RapportsFinanciers from './components/rapports/RapportsFinanciers';
+
+// Audit - À décommenter quand les fichiers existent
+// import JournalAudit from './components/audit/JournalAudit';
+
+// Paramètres (Admin) - À décommenter quand les fichiers existent
+// import ParametresSysteme from './components/administration/ParametresSysteme';
 
 function App() {
   return (
@@ -31,7 +69,7 @@ function App() {
           {/* ==================== ROUTES PROTÉGÉES AVEC LAYOUT ==================== */}
           <Route
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={[]}>
                 <Layout />
               </ProtectedRoute>
             }
@@ -39,41 +77,178 @@ function App() {
             {/* Redirection racine vers dashboard */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             
-            {/* Dashboard principal */}
+            {/* Dashboard principal - Accessible à tous */}
             <Route path="/dashboard" element={<Dashboard />} />
             
-            {/* ==================== AUTRES ROUTES À AJOUTER ICI ==================== */}
-            {/* Utilisateurs (Admin uniquement) */}
-            {/* <Route path="/utilisateurs" element={<ListeUtilisateurs />} /> */}
-            {/* <Route path="/utilisateurs/nouveau" element={<NouveauUtilisateur />} /> */}
-            {/* <Route path="/utilisateurs/:id" element={<FicheUtilisateur />} /> */}
+            {/* ==================== ROUTES POUR LES BIENS ==================== */}
+            {/* ✅ Route pour la liste des biens */}
+            <Route 
+              path="/biens" 
+              element={
+                <ProtectedRoute allowedRoles={[]}>
+                  <ListeBiens />
+                </ProtectedRoute>
+              } 
+            />
             
-            {/* Biens */}
-            {/* <Route path="/biens" element={<ListeBiens />} /> */}
-            {/* <Route path="/biens/nouveau" element={<NouveauBien />} /> */}
-            {/* <Route path="/biens/:id" element={<FicheBien />} /> */}
+            {/* ✅ Route pour créer un nouveau bien */}
             
-            {/* Pannes */}
-            {/* <Route path="/pannes" element={<ListePannes />} /> */}
-            {/* <Route path="/pannes/declaration" element={<DeclarationPanne />} /> */}
+            <Route 
+              path="/biens/nouveau" 
+              element={
+                <ProtectedRoute allowedRoles={[]}>
+                  <NouveauBien />
+                </ProtectedRoute>
+              } 
+            />
             
-            {/* Maintenances */}
-            {/* <Route path="/maintenances" element={<PlanningMaintenance />} /> */}
+            {/*//✅ Route pour voir le détail d'un bien*/}
+            {/*
+            <Route 
+              path="/biens/:id" 
+              element={
+                <ProtectedRoute allowedRoles={[]}>
+                  <FicheBien />
+                </ProtectedRoute>
+              } 
+            />
+              */}
             
-            {/* Amortissements */}
-            {/* <Route path="/amortissements" element={<ListeAmortissements />} /> */}
+
             
-            {/* Validations */}
-            {/* <Route path="/validations" element={<ValidationsEnAttente />} /> */}
+            {/* ✅ Route pour modifier un bien */}
+            {/*
+            <Route 
+              path="/biens/:id/edit" 
+              element={
+                <ProtectedRoute allowedRoles={[]}>
+                  <EditBien />
+                </ProtectedRoute>
+              } 
+            />
+            */}
             
-            {/* Rapports */}
-            {/* <Route path="/rapports" element={<RapportsFinanciers />} /> */}
-            
-            {/* Audit */}
-            {/* <Route path="/audit" element={<JournalAudit />} /> */}
-            
-            {/* Paramètres (Admin) */}
-            {/* <Route path="/parametres" element={<ParametresSysteme />} /> */}
+
+            {/* ==================== ROUTES ADMIN UNIQUEMENT ==================== */}
+            {/* À DÉCOMMENTER QUAND LES COMPOSANTS SERONT CRÉÉS */}
+            {/* 
+            <Route 
+              path="/utilisateurs" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <ListeUtilisateurs />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/utilisateurs/nouveau" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <NouveauUtilisateur />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/utilisateurs/:id" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <FicheUtilisateur />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/parametres" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <ParametresSysteme />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/audit" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <JournalAudit />
+                </ProtectedRoute>
+              } 
+            />
+            */}
+
+            {/* ==================== ROUTES DG + ADMIN ==================== */}
+            {/* À DÉCOMMENTER QUAND LES COMPOSANTS SERONT CRÉÉS */}
+            {/* 
+            <Route 
+              path="/validations" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'DG']}>
+                  <ValidationsEnAttente />
+                </ProtectedRoute>
+              } 
+            />
+            */}
+
+            {/* ==================== ROUTES COMPTABLE + ADMIN ==================== */}
+            {/* À DÉCOMMENTER QUAND LES COMPOSANTS SERONT CRÉÉS */}
+            {/* 
+            <Route 
+              path="/amortissements" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'COMPTABLE']}>
+                  <ListeAmortissements />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/rapports" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'COMPTABLE']}>
+                  <RapportsFinanciers />
+                </ProtectedRoute>
+              } 
+            />
+            */}
+
+            {/* ==================== ROUTES TECHNICIEN + ADMIN ==================== */}
+            {/* À DÉCOMMENTER QUAND LES COMPOSANTS SERONT CRÉÉS */}
+            {/* 
+            <Route 
+              path="/pannes" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'TECHNICIEN']}>
+                  <ListePannes />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/pannes/declaration" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'TECHNICIEN']}>
+                  <DeclarationPanne />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/maintenances" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'TECHNICIEN']}>
+                  <PlanningMaintenance />
+                </ProtectedRoute>
+              } 
+            />
+            */}
+
+            {/* ==================== ROUTES CAISSE + ADMIN ==================== */}
+            {/* À DÉCOMMENTER QUAND LES COMPOSANTS SERONT CRÉÉS */}
+            {/* 
+            <Route 
+              path="/pieces" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'CAISSE']}>
+                  <ListePieces />
+                </ProtectedRoute>
+              } 
+            />
+            */}
           </Route>
 
           {/* ==================== ROUTE 404 ==================== */}

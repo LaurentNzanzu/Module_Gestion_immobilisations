@@ -10,6 +10,31 @@ const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(window.innerWidth >= 1024);
   const [activeSubmenu, setActiveSubmenu] = useState(null);
 
+  // ✅ Fonction intelligente pour vérifier les rôles (insensible à la casse et aux espaces)
+  const hasRequiredRole = (roles) => {
+    if (!roles || roles.length === 0) return true;
+    if (!user || !user.roles) return false;
+    
+    // Normaliser les rôles de l'utilisateur
+    let userRoles = [];
+    if (Array.isArray(user.roles)) {
+      userRoles = user.roles;
+    } else if (typeof user.roles === 'string') {
+      userRoles = [user.roles];
+    } else if (user.role) {
+      userRoles = [user.role];
+    }
+    
+    // Normaliser : trim + uppercase
+    userRoles = userRoles.map(r => String(r).trim().toUpperCase());
+    
+    // Vérifier si au moins un rôle correspond
+    return roles.some(requiredRole => {
+      const normalizedRequired = String(requiredRole).trim().toUpperCase();
+      return userRoles.includes(normalizedRequired);
+    });
+  };
+
   // Gestion de l'ouverture/fermeture sur mobile
   useEffect(() => {
     const handleToggle = () => setIsOpen(prev => !prev);
@@ -57,6 +82,7 @@ const Sidebar = () => {
       roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'],
       children: [
         { title: 'Tous les biens', path: '/biens', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
+        {title: 'Save Biens', path: '/biens/nouveau', roles: ['ADMIN']},
         { title: 'Véhicules', path: '/biens/vehicules', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
         { title: 'Machines', path: '/biens/machines', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
         { title: 'Ordinateurs', path: '/biens/ordinateurs', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
@@ -112,10 +138,24 @@ const Sidebar = () => {
     },
   ];
 
-  // Filtrer les items selon les rôles de l'utilisateur
+  // ✅ Fonction de filtrage CORRIGÉE
   const filterByRole = (item) => {
-    if (!user?.roles) return false;
-    return item.roles?.some(role => user.roles.includes(role));
+    if (!item.roles || item.roles.length === 0) return true;
+    if (!user) return false;
+    
+    // Utiliser la fonction intelligente
+    const hasAccess = hasRequiredRole(item.roles);
+    
+    // Debug (à supprimer en production)
+    if (item.title === 'Utilisateurs') {
+      console.log(`🔍 Sidebar - ${item.title}:`, { 
+        requiredRoles: item.roles, 
+        userRoles: user.roles,
+        hasAccess 
+      });
+    }
+    
+    return hasAccess;
   };
 
   const toggleSubmenu = (index) => {

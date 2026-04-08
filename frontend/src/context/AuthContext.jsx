@@ -12,6 +12,26 @@ export const useAuth = () => {
   return context;
 };
 
+// ✅ Fonction de normalisation des rôles
+const normalizeRoles = (userData) => {
+  if (!userData) return [];
+  
+  let roles = [];
+  
+  if (Array.isArray(userData.roles)) {
+    roles = userData.roles;
+  } else if (typeof userData.roles === 'string') {
+    roles = [userData.roles];
+  } else if (userData.role) {
+    roles = [userData.role];
+  } else if (userData.role_nom) {
+    roles = [userData.role_nom];
+  }
+  
+  // Normalisation : trim + uppercase
+  return roles.map(r => String(r).trim().toUpperCase());
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -28,12 +48,14 @@ export const AuthProvider = ({ children }) => {
       try {
         const result = await authService.getCurrentUser();
         if (result.success && result.data) {
-          // ✅ Normaliser les rôles
-          const normalizedUser = normalizeUserRoles(result.data);
-          setUser(normalizedUser);
+          const userData = {
+            ...result.data,
+            roles: normalizeRoles(result.data)
+          };
+          setUser(userData);
           setAuthenticated(true);
-          // ✅ Mettre à jour le localStorage avec les rôles normalisés
-          localStorage.setItem('user', JSON.stringify(normalizedUser));
+          // ✅ Mettre à jour localStorage avec rôles normalisés
+          localStorage.setItem('user', JSON.stringify(userData));
         } else {
           handleLogout();
         }
@@ -45,52 +67,29 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   };
 
-  // ✅ FONCTION DE NORMALISATION DES RÔLES
-  const normalizeUserRoles = (userData) => {
-    if (!userData) return null;
-    
-    let roles = [];
-    
-    // Cas 1: roles est un tableau
-    if (Array.isArray(userData.roles)) {
-      roles = userData.roles;
-    }
-    // Cas 2: roles est une chaîne
-    else if (typeof userData.roles === 'string') {
-      roles = [userData.roles];
-    }
-    // Cas 3: role existe (singulier)
-    else if (userData.role) {
-      roles = [userData.role];
-    }
-    
-    // ✅ Normaliser chaque rôle (trim + uppercase)
-    roles = roles.map(r => String(r).trim().toUpperCase());
-    
-    // ✅ Retourner un nouvel objet utilisateur avec les rôles normalisés
-    return {
-      ...userData,
-      roles: roles
-    };
-  };
-
   const login = async (email, mot_de_passe) => {
     const result = await authService.login(email, mot_de_passe);
     
     if (result.success && result.data && result.data.user) {
-      // ✅ Normaliser les rôles avant de stocker
-      const normalizedUser = normalizeUserRoles(result.data.user);
+      // ✅ Normaliser les rôles
+      const userData = {
+        ...result.data.user,
+        roles: normalizeRoles(result.data.user)
+      };
       
-      // ✅ Stocker dans le state
-      setUser(normalizedUser);
-      setAuthenticated(true);
-      
-      // ✅ Mettre à jour le localStorage avec les données normalisées
-      localStorage.setItem('user', JSON.stringify(normalizedUser));
+      // ✅ Nettoyage complet avant stockage
+      localStorage.clear();
       localStorage.setItem('access_token', result.data.token.access_token);
       localStorage.setItem('refresh_token', result.data.token.refresh_token);
+      localStorage.setItem('user', JSON.stringify(userData));
       
-      console.log('✅ Connexion réussie - Utilisateur:', normalizedUser.email, 'Rôles:', normalizedUser.roles);
+      setUser(userData);
+      setAuthenticated(true);
+      
+      console.log('✅ Connexion réussie:', { 
+        email: userData.email, 
+        roles: userData.roles 
+      });
       
       return { success: true };
     }
@@ -101,9 +100,7 @@ export const AuthProvider = ({ children }) => {
     await authService.logout();
     setUser(null);
     setAuthenticated(false);
-    localStorage.removeItem('user');
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
+    localStorage.clear();
   };
 
   const hasRole = (role) => {

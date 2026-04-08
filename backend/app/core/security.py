@@ -17,7 +17,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 # Configuration OAuth2 pour extraire le token depuis le header Authorization
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 # Configuration du hachage des mots de passe (bcrypt)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -85,7 +85,7 @@ def get_token_subject(token: str) -> Optional[str]:
         return None
 
 
-# === ✅ NOUVEAU : Dépendance d'authentification pour FastAPI ===
+# === ✅ CORRIGÉ : Dépendance d'authentification pour FastAPI ===
 
 def get_current_user(
     token: str = Depends(oauth2_scheme),
@@ -105,6 +105,9 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     
+    if not token:
+        raise credentials_exception
+    
     try:
         payload = decode_token(token)
         user_id: str = payload.get("sub")
@@ -113,11 +116,13 @@ def get_current_user(
     except JWTError:
         raise credentials_exception
     
-    user = db.query(Utilisateur).filter(Utilisateur.id_utilisateur == int(user_id)).first()
+    # ✅ CORRIGÉ : Utilisation de 'id' au lieu de 'id_utilisateur'
+    user = db.query(Utilisateur).filter(Utilisateur.id == int(user_id)).first()
     if user is None:
         raise credentials_exception
     
-    if not user.actif:
+    # ✅ CORRIGÉ : Utilisation de 'est_actif' au lieu de 'actif'
+    if not user.est_actif:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Compte utilisateur désactivé"
@@ -133,7 +138,7 @@ def get_current_active_user(
     Dépendance supplémentaire pour vérifier que l'utilisateur est actif.
     Utile si get_current_user ne suffit pas.
     """
-    if not current_user.actif:
+    if not current_user.est_actif:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Compte utilisateur inactif"

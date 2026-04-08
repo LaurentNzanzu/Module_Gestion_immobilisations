@@ -1,14 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Script de création d'utilisateurs avec gestion manuelle des IDs
-Utilise la méthode get_next_id() pour respecter l'architecture du projet
-
-Modifications appliquées :
-- Utilisation de id_role (pas id) pour les clés étrangères vers Role
-- Email admin : admin@it.com
-- Mot de passe admin : admin123
-- Numéros de téléphone : format +243 (RDC)
-"""
 import sys
 import os
 from pathlib import Path
