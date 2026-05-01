@@ -83,6 +83,8 @@ const Sidebar = () => {
       children: [
         { title: 'Tous les biens', path: '/biens', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
         {title: 'Save Biens', path: '/biens/nouveau', roles: ['ADMIN']},
+        {title: 'voir bien', path: '/biens', roles: ['ADMIN']},
+        {title: 'modifier bien', path: '/biens', roles: ['ADMIN']},
         { title: 'Véhicules', path: '/biens/vehicules', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
         { title: 'Machines', path: '/biens/machines', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
         { title: 'Ordinateurs', path: '/biens/ordinateurs', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
