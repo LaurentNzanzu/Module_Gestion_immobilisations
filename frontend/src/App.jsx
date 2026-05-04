@@ -24,8 +24,8 @@ import Dashboard from './pages/Dashboard';
 // ✅ Biens (IMPORTÉS et PRÊTS À L'EMPLOI)
 import ListeBiens from './components/biens/ListeBiens';
 import NouveauBien from './components/biens/nouveau/NouveauBien';
-//import FicheBien from './components/biens/FicheBien';
-//import EditBien from './components/biens/EditBien';
+import FicheBien from './components/biens/FicheBien';
+import EditBien from './components/biens/EditBien';
 
 // Utilisateurs (Admin uniquement) - À décommenter quand les fichiers existent
 // import ListeUtilisateurs from './components/utilisateurs/ListeUtilisateurs';
@@ -103,30 +103,30 @@ function App() {
             />
             
             {/*//✅ Route pour voir le détail d'un bien*/}
-            {/*
+              
             <Route 
-              path="/biens/:id" 
+              path="/biens" 
               element={
                 <ProtectedRoute allowedRoles={[]}>
                   <FicheBien />
                 </ProtectedRoute>
               } 
             />
-              */}
+              
             
-
+            
             
             {/* ✅ Route pour modifier un bien */}
-            {/*
+            
             <Route 
-              path="/biens/:id/edit" 
+              path="/biens" 
               element={
                 <ProtectedRoute allowedRoles={[]}>
                   <EditBien />
                 </ProtectedRoute>
               } 
             />
-            */}
+            
             
 
             {/* ==================== ROUTES ADMIN UNIQUEMENT ==================== */}

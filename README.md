@@ -104,3 +104,26 @@ npm install @mui/material @mui/icons-material @emotion/react @emotion/styled
 # installation du biblo du cote du frontend
 npm install html5-qrcode
 
+# pour les cadre des l'enregistrement d'une bien 
+
+si ca sa refuse de fonctionne apres le clone veuillez utilise se commande
+
+###  -- 1. Ajouter les nouvelles valeurs en majuscules
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'NEUF';
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'BON';
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'USAGE';
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'PANNE';
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'REFORME';
+ALTER TYPE etatbien ADD VALUE IF NOT EXISTS 'MAINTENANCE';
+
+# -- 2. Mettre à jour les données
+UPDATE biens SET etat = 'NEUF' WHERE etat = 'neuf';
+UPDATE biens SET etat = 'BON' WHERE etat = 'bon';
+UPDATE biens SET etat = 'USAGE' WHERE etat = 'usage';
+UPDATE biens SET etat = 'PANNE' WHERE etat = 'panne';
+UPDATE biens SET etat = 'REFORME' WHERE etat = 'reforme';
+UPDATE biens SET etat = 'MAINTENANCE' WHERE etat = 'maintenance';
+
+-- 3. Vérifier le résultat
+SELECT DISTINCT etat, COUNT(*) FROM biens GROUP BY etat;
+
