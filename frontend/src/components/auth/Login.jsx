@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
@@ -17,13 +17,15 @@ const LoginPage = () => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
+    
     const result = await login(email, password);
+    
     if (result.success) {
       navigate('/dashboard');
     } else {
       setError(result.error || 'Email ou mot de passe incorrect');
     }
+    
     setLoading(false);
   };
 
@@ -70,12 +72,20 @@ const LoginPage = () => {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                <input 
+                  type="checkbox" 
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500" 
+                />
                 <span className="text-sm text-gray-600">Se souvenir de moi</span>
               </label>
-              <a href="#" className="text-sm text-primary-600 hover:text-primary-700">
+              
+              {/* ✅ CORRECTION : Utiliser Link au lieu de href="#" */}
+              <Link 
+                to="/forgot-password" 
+                className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+              >
                 Mot de passe oublié ?
-              </a>
+              </Link>
             </div>
 
             <Button type="submit" isLoading={loading} className="w-full">

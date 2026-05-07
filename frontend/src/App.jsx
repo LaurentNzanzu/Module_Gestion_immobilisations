@@ -6,6 +6,8 @@ import { AuthProvider } from './context/AuthContext';
 // Layouts et pages
 import Layout from './layouts/Layout';
 import LoginPage from './pages/LoginPage';
+import ForgotPassword from './components/auth/ForgotPassword';
+import ResetPassword from './components/auth/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import ProtectedRoute from './routes/ProtectedRoute';
@@ -23,6 +25,8 @@ function App() {
         <Routes>
           {/* Routes publiques */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
           {/* Routes protégées - Layout à l'intérieur de ProtectedRoute */}
