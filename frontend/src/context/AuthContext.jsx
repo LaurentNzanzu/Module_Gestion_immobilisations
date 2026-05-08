@@ -15,7 +15,6 @@ export const useAuth = () => {
 // ✅ Fonction de normalisation des rôles
 const normalizeRoles = (userData) => {
   if (!userData) return [];
-  
   let roles = [];
   
   if (Array.isArray(userData.roles)) {
@@ -43,7 +42,6 @@ export const AuthProvider = ({ children }) => {
 
   const checkAuth = async () => {
     const token = localStorage.getItem('access_token');
-    
     if (token) {
       try {
         const result = await authService.getCurrentUser();
@@ -54,7 +52,6 @@ export const AuthProvider = ({ children }) => {
           };
           setUser(userData);
           setAuthenticated(true);
-          // ✅ Mettre à jour localStorage avec rôles normalisés
           localStorage.setItem('user', JSON.stringify(userData));
         } else {
           handleLogout();
@@ -69,7 +66,6 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, mot_de_passe) => {
     const result = await authService.login(email, mot_de_passe);
-    
     if (result.success && result.data && result.data.user) {
       // ✅ Normaliser les rôles
       const userData = {
@@ -112,9 +108,36 @@ export const AuthProvider = ({ children }) => {
   const hasAnyRole = (roles) => {
     if (!user || !user.roles || !Array.isArray(user.roles)) return false;
     if (!Array.isArray(roles)) roles = [roles];
-    
     const normalizedRoles = roles.map(r => String(r).trim().toUpperCase());
     return normalizedRoles.some(role => hasRole(role));
+  };
+
+  // ✅ NOUVEAU : Ajout de la fonction hasPermission
+  const hasPermission = (permission) => {
+    if (!user) return false;
+
+    // ADMIN et DG ont TOUS les droits
+    if (hasRole('ADMIN') || hasRole('DG')) {
+      return true;
+    }
+
+    // COMPTABLE peut gérer les biens et les composants (CRUD)
+    if (hasRole('COMPTABLE')) {
+      const permissionsComptable = [
+        'view_bien', 'create_bien', 'edit_bien', 'delete_bien',
+        'view_composant', 'create_composant', 'edit_composant', 'delete_composant',
+        'view_amortissement', 'edit_amortissement'
+      ];
+      return permissionsComptable.includes(permission);
+    }
+
+    // TECHNICIEN peut seulement voir les biens (et déclarer des pannes plus tard)
+    if (hasRole('TECHNICIEN')) {
+      const permissionsTech = ['view_bien', 'create_panne', 'view_panne'];
+      return permissionsTech.includes(permission);
+    }
+
+    return false;
   };
 
   const value = {
@@ -125,6 +148,7 @@ export const AuthProvider = ({ children }) => {
     logout: handleLogout,
     hasRole,
     hasAnyRole,
+    hasPermission, // ✅ Exportation de la nouvelle fonction
     checkAuth
   };
 

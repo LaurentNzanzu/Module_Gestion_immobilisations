@@ -17,6 +17,7 @@ from app.api.endpoints import (
     vehicules,
     machines,
     ordinateurs,
+    composants,
     qr_code
 )
 
@@ -68,6 +69,7 @@ app.include_router(vehicules.router, prefix=API_V1_PREFIX)
 app.include_router(machines.router, prefix=API_V1_PREFIX)
 app.include_router(ordinateurs.router, prefix=API_V1_PREFIX)
 app.include_router(qr_code.router, prefix=API_V1_PREFIX)
+app.include_router(composants.router, prefix=API_V1_PREFIX)
 
 # === Endpoints de base ===
 @app.get("/", tags=["Root"])
