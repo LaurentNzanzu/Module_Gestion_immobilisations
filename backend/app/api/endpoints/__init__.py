@@ -35,6 +35,7 @@ AVAILABLE_ROUTERS: list[str] = [
     "machines",
     "ordinateurs",
     "pannes",
+    "composants",
     "amortissements",
     "maintenances",
     "validations",

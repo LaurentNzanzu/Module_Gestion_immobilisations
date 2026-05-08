@@ -9,7 +9,7 @@ import {
 import {
   ArrowBack, Edit, Delete, QrCode, History, Warning,
   CheckCircle, Build, AccountBalance, CalendarToday,
-  LocationOn, AttachMoney, Info
+  LocationOn, AttachMoney, Info, PieChart
 } from '@mui/icons-material';
 import { biensService } from '../../services/biens';
 import { useAuth } from '../../hooks/useAuth';
@@ -17,12 +17,14 @@ import { formatDate, formatPrice } from '../../utils/formatters';
 import { ETAT_BIEN_OPTIONS, TYPE_BIEN_LABELS, ETAT_BIEN_COLORS } from '../../utils/constants';
 import QRCodeGenerator from '../common/QRCodeGenerator';
 import ConfirmDialog from '../common/ConfirmDialog';
+// ✅ IMPORTS DES COMPOSANTS COMPOSANTS
+import ComposantsList from '../composants/ComposantsList';
+import AnalyseComposantsPreview from '../composants/AnalyseComposantsPreview';
 
 const FicheBien = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
-  
   const [bien, setBien] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -51,7 +53,6 @@ const FicheBien = () => {
 
   // Actions
   const handleEdit = () => navigate(`/biens/${id}/edit`);
-  
   const handleDelete = async () => {
     try {
       await biensService.delete(id);
@@ -60,7 +61,6 @@ const FicheBien = () => {
       setError('Erreur lors de la suppression');
     }
   };
-
   const handleTabChange = (_, newValue) => setActiveTab(newValue);
 
   const getEtatInfo = (etat) => {
@@ -148,7 +148,7 @@ const FicheBien = () => {
   }
 
   const etatInfo = getEtatInfo(bien.etat);
-  const ageAns = bien.date_acquisition ? 
+  const ageAns = bien.date_acquisition ?
     new Date().getFullYear() - new Date(bien.date_acquisition).getFullYear() : null;
 
   return (
@@ -191,14 +191,14 @@ const FicheBien = () => {
 
       {/* Alertes d'état */}
       {(bien.etat === 'panne' || bien.etat === 'maintenance') && (
-        <Alert 
-          severity={bien.etat === 'panne' ? 'error' : 'warning'} 
+        <Alert
+          severity={bien.etat === 'panne' ? 'error' : 'warning'}
           icon={bien.etat === 'panne' ? <Warning /> : <Build />}
           sx={{ mb: 3 }}
         >
           <strong>{bien.etat === 'panne' ? '⚠️ En panne' : '🔧 En maintenance'}</strong>
-          {bien.etat === 'panne' 
-            ? ' Ce bien ne peut pas être utilisé. Déclarez une intervention.' 
+          {bien.etat === 'panne'
+            ? ' Ce bien ne peut pas être utilisé. Déclarez une intervention.'
             : ' Maintenance en cours. Prévoyez une date de retour.'}
         </Alert>
       )}
@@ -207,18 +207,21 @@ const FicheBien = () => {
         {/* Colonne gauche : Informations principales */}
         <Grid item xs={12} lg={8}>
           <Paper sx={{ p: 3 }}>
-            <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 3 }}>
+            {/* ✅ ONGLETS MIS À JOUR - 4 onglets */}
+            <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 3 }} variant="scrollable" scrollButtons="auto">
               <Tab label="Informations" />
               <Tab label="Historique" />
               <Tab label="Documents" />
+              {/* ✅ NOUVEL ONGLET : Composants */}
+              <Tab label="Composants" icon={<PieChart fontSize="small" />} iconPosition="start" />
             </Tabs>
 
             {activeTab === 0 && (
               <Box>
                 {/* Fiche technique */}
                 <Card variant="outlined" sx={{ mb: 3 }}>
-                  <CardHeader 
-                    title="Fiche technique" 
+                  <CardHeader
+                    title="Fiche technique"
                     avatar={<Avatar sx={{ bgcolor: 'primary.main' }}><Info fontSize="small" /></Avatar>}
                   />
                   <CardContent>
@@ -228,13 +231,13 @@ const FicheBien = () => {
                       </Grid>
                       <Grid item xs={12} md={4}>
                         <InfoField label="État" value={
-                          <Chip 
-                            label={etatInfo.label} 
+                          <Chip
+                            label={etatInfo.label}
                             size="small"
-                            sx={{ 
-                              bgcolor: `${etatInfo.color}20`, 
+                            sx={{
+                              bgcolor: `${etatInfo.color}20`,
                               color: etatInfo.color,
-                              fontWeight: 500 
+                              fontWeight: 500
                             }}
                           />
                         } />
@@ -243,23 +246,23 @@ const FicheBien = () => {
                         <InfoField label="Âge" value={ageAns ? `${ageAns} an(s)` : 'N/A'} />
                       </Grid>
                       <Grid item xs={12} md={6}>
-                        <InfoField 
-                          label="Date d'acquisition" 
-                          value={formatDate(bien.date_acquisition)} 
+                        <InfoField
+                          label="Date d'acquisition"
+                          value={formatDate(bien.date_acquisition)}
                           icon={<CalendarToday fontSize="small" />}
                         />
                       </Grid>
                       <Grid item xs={12} md={6}>
-                        <InfoField 
-                          label="Prix d'acquisition" 
-                          value={formatPrice(bien.prix_acquisition)} 
+                        <InfoField
+                          label="Prix d'acquisition"
+                          value={formatPrice(bien.prix_acquisition)}
                           icon={<AttachMoney fontSize="small" />}
                         />
                       </Grid>
                       <Grid item xs={12}>
-                        <InfoField 
-                          label="Localisation" 
-                          value={bien.localisation} 
+                        <InfoField
+                          label="Localisation"
+                          value={bien.localisation}
                           icon={<LocationOn fontSize="small" />}
                         />
                       </Grid>
@@ -277,7 +280,7 @@ const FicheBien = () => {
 
                 {/* Champs spécifiques */}
                 <Card variant="outlined">
-                  <CardHeader 
+                  <CardHeader
                     title={`Caractéristiques ${TYPE_BIEN_LABELS[bien.type_bien]?.toLowerCase()}`}
                     avatar={<Avatar sx={{ bgcolor: 'secondary.main' }}><Build fontSize="small" /></Avatar>}
                   />
@@ -307,6 +310,43 @@ const FicheBien = () => {
                 </Typography>
               </Box>
             )}
+
+            {/* ✅ NOUVEAU CONTENU : Onglet Composants (activeTab === 3) */}
+            {activeTab === 3 && (
+              <Box sx={{ p: 2 }}>
+                {/* En-tête OHADA */}
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    mb: 3,
+                    bgcolor: 'blue.50',
+                    borderColor: 'blue.200',
+                    borderLeft: 4,
+                    borderLeftColor: 'blue.500'
+                  }}
+                >
+                  <Typography variant="h6" color="blue.800" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Build color="primary" />
+                    Décomposition du bien (Approche par composants OHADA)
+                  </Typography>
+                  <Typography variant="body2" color="blue.700">
+                    Ventilation conforme à l'article 38-1 de l'AUDCIF pour un amortissement différencié.
+                    Chaque composant significatif peut avoir sa propre durée d'amortissement.
+                  </Typography>
+                </Paper>
+
+                {/* Analyse visuelle (graphique) */}
+                {bien && <AnalyseComposantsPreview bienId={bien.id_bien} />}
+
+                {/* Liste et gestion des composants */}
+                <ComposantsList
+                  bienId={bien.id_bien}
+                  readOnly={!hasPermission('edit_bien')}
+                  onRefresh={fetchBien}
+                />
+              </Box>
+            )}
           </Paper>
         </Grid>
 
@@ -316,10 +356,10 @@ const FicheBien = () => {
           <Paper sx={{ p: 3, textAlign: 'center', mb: 3 }}>
             <Typography variant="h6" gutterBottom>QR Code</Typography>
             <Divider sx={{ mb: 2 }} />
-            <Box 
-              sx={{ 
-                bgcolor: 'grey.100', 
-                p: 2, 
+            <Box
+              sx={{
+                bgcolor: 'grey.100',
+                p: 2,
                 borderRadius: 2,
                 display: 'inline-block',
                 mb: 2
@@ -329,8 +369,8 @@ const FicheBien = () => {
                 {bien.qr_code}
               </Typography>
             </Box>
-            <Button 
-              variant="contained" 
+            <Button
+              variant="contained"
               startIcon={<QrCode />}
               onClick={() => setQrDialogOpen(true)}
               fullWidth
@@ -367,9 +407,9 @@ const FicheBien = () => {
             <Typography variant="subtitle2" gutterBottom>Actions rapides</Typography>
             <Grid container spacing={1}>
               <Grid item xs={6}>
-                <Button 
-                  variant="outlined" 
-                  size="small" 
+                <Button
+                  variant="outlined"
+                  size="small"
                   fullWidth
                   startIcon={<Build />}
                   onClick={() => navigate(`/pannes/nouveau?bien_id=${id}`)}
@@ -378,9 +418,9 @@ const FicheBien = () => {
                 </Button>
               </Grid>
               <Grid item xs={6}>
-                <Button 
-                  variant="outlined" 
-                  size="small" 
+                <Button
+                  variant="outlined"
+                  size="small"
                   fullWidth
                   startIcon={<CheckCircle />}
                   onClick={() => navigate(`/maintenances/nouveau?bien_id=${id}`)}
@@ -416,23 +456,35 @@ const FicheBien = () => {
 // Composant utilitaire pour afficher un champ d'information
 const InfoField = ({ label, value, icon, copy = false }) => {
   const handleCopy = async () => {
-    if (copy && value) {
+    if (copy && typeof value === 'string') {
       await navigator.clipboard.writeText(value);
-      // Optionnel: afficher un toast de confirmation
     }
   };
 
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" display="flex" alignItems="center" gap={0.5}>
+      <Typography 
+        variant="caption" 
+        color="text.secondary" 
+        display="flex" 
+        alignItems="center" 
+        gap={0.5}
+        component="span"  // ← Évite <p> dans <p>
+      >
         {icon}
         {label}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography variant="body1" fontWeight={500}>
+        {/* ✅ FIX PRINCIPAL : component="span" au lieu de <p> par défaut */}
+        <Typography 
+          component="span" 
+          variant="body1" 
+          fontWeight={500}
+          sx={{ display: 'inline-flex', alignItems: 'center' }}
+        >
           {value || '—'}
         </Typography>
-        {copy && value && (
+        {copy && typeof value === 'string' && value && (
           <Tooltip title="Copier">
             <IconButton size="small" onClick={handleCopy} sx={{ p: 0.5 }}>
               <Info fontSize="small" />
@@ -443,5 +495,4 @@ const InfoField = ({ label, value, icon, copy = false }) => {
     </Box>
   );
 };
-
 export default FicheBien;

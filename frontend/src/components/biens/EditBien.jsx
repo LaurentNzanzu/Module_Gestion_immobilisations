@@ -14,7 +14,7 @@ import { ETAT_BIEN_OPTIONS, TYPE_BIEN_LABELS, CHAMPS_SPECIFIQUES } from '../../u
 const EditBien = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission, loading: authLoading } = useAuth(); // ✅ Ajout de authLoading
   
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState({});
@@ -29,19 +29,24 @@ const EditBien = () => {
 
   // Chargement des données existantes
   useEffect(() => {
-    if (!hasPermission('edit_bien')) {
+    // ✅ Attendre que l'authentification soit chargée
+    if (authLoading) return;
+    
+    // ✅ Vérifier les permissions de manière sécurisée
+    if (hasPermission && !hasPermission('edit_bien')) {
       navigate('/unauthorized');
       return;
     }
+    
     fetchBien();
-  }, [id]);
+  }, [id, hasPermission, authLoading, navigate]);
 
   // Détection des modifications
   useEffect(() => {
     if (originalData && formData) {
-      const changes = Object.keys(formData).some(key => 
-        formData[key] !== originalData[key] && 
-        formData[key] !== '' && 
+      const changes = Object.keys(formData).some(key =>
+        formData[key] !== originalData[key] &&
+        formData[key] !== '' &&
         originalData[key] !== null
       );
       setHasChanges(changes);
@@ -52,9 +57,11 @@ const EditBien = () => {
     try {
       setLoading(true);
       const data = await biensService.getById(id);
+      
+      // ✅ Initialiser tous les champs avec des valeurs par défaut
       setFormData({
         // Champs communs
-        type_bien: data.type_bien,
+        type_bien: data.type_bien || '',
         date_acquisition: data.date_acquisition?.split('T')[0] || '',
         prix_acquisition: data.prix_acquisition?.toString() || '',
         etat: data.etat || 'neuf',
@@ -89,10 +96,11 @@ const EditBien = () => {
         adresse_ip: data.adresse_ip || '',
         utilisateur_affecte: data.utilisateur_affecte || ''
       });
+      
       setOriginalData(data);
     } catch (err) {
+      console.error('Erreur chargement bien:', err);
       setSubmitError('Impossible de charger le bien');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -115,7 +123,7 @@ const EditBien = () => {
       }
       if (!formData.localisation) newErrors.localisation = 'Requis';
     }
-    
+
     if (step === 1 && formData.type_bien) {
       if (formData.type_bien === 'vehicule') {
         if (!formData.marque) newErrors.marque = 'Requis';
@@ -127,7 +135,7 @@ const EditBien = () => {
         if (!formData.marque) newErrors.marque = 'Requis';
       }
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -143,11 +151,15 @@ const EditBien = () => {
   };
 
   const handleSubmit = async () => {
-    if (!validateStep(1) || !hasChanges) return;
-    
+    if (!validateStep(1)) return;
+    if (!hasChanges) {
+      setSubmitError('Aucune modification à enregistrer');
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
-    
+
     try {
       // Préparer le payload (ne garder que les champs modifiés et non vides)
       const payload = {};
@@ -164,13 +176,16 @@ const EditBien = () => {
       if (payload.prix_acquisition) payload.prix_acquisition = parseFloat(payload.prix_acquisition);
       if (payload.poids) payload.poids = parseFloat(payload.poids);
       if (payload.puissance) payload.puissance = parseFloat(payload.puissance);
+      if (payload.consommation_carburant) payload.consommation_carburant = parseFloat(payload.consommation_carburant);
+      if (payload.consommation_huile) payload.consommation_huile = parseFloat(payload.consommation_huile);
+      if (payload.consommation_elec) payload.consommation_elec = parseFloat(payload.consommation_elec);
       
       await biensService.update(id, payload);
       navigate(`/biens/${id}`);
       
     } catch (err) {
+      console.error('Erreur mise à jour:', err);
       setSubmitError(err.response?.data?.detail || 'Erreur lors de la mise à jour');
-      console.error(err);
     } finally {
       setSubmitting(false);
     }
@@ -182,9 +197,11 @@ const EditBien = () => {
       return <Alert severity="info">Type de bien non défini</Alert>;
     }
 
+    const champs = CHAMPS_SPECIFIQUES[type] || [];
+    
     return (
       <Grid container spacing={2}>
-        {(CHAMPS_SPECIFIQUES[type] || []).map(field => {
+        {champs.map(field => {
           const label = field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
           const isNumber = ['poids', 'puissance', 'consommation_carburant', 'consommation_huile', 'consommation_elec'].includes(field);
           const isRequired = ['marque', 'modele', 'immatriculation', 'fabricant', 'numero_serie'].includes(field);
@@ -200,7 +217,7 @@ const EditBien = () => {
                 helperText={errors[field]}
                 type={isNumber ? 'number' : 'text'}
                 inputProps={isNumber ? { step: "0.01", min: "0" } : {}}
-                disabled={field === 'type_bien'} // type_bien ne peut pas être modifié
+                disabled={field === 'type_bien'}
               />
             </Grid>
           );
@@ -215,7 +232,7 @@ const EditBien = () => {
     const changes = [];
     const commonFields = ['date_acquisition', 'prix_acquisition', 'etat', 'localisation', 'description'];
     const specificFields = CHAMPS_SPECIFIQUES[formData.type_bien] || [];
-    
+
     [...commonFields, ...specificFields].forEach(key => {
       if (formData[key] !== originalData[key] && formData[key] !== '' && originalData[key] !== null) {
         changes.push({
@@ -259,7 +276,8 @@ const EditBien = () => {
     );
   };
 
-  if (loading) {
+  // ✅ Affichage pendant le chargement de l'authentification
+  if (authLoading || loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
         <CircularProgress />
@@ -267,11 +285,14 @@ const EditBien = () => {
     );
   }
 
+  // ✅ Vérification si le type de bien est défini
   if (!formData.type_bien) {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">Bien non trouvé ou inaccessible</Alert>
-        <Button onClick={() => navigate('/biens')} sx={{ mt: 2 }}>Retour</Button>
+        <Button onClick={() => navigate('/biens')} sx={{ mt: 2 }}>
+          Retour
+        </Button>
       </Box>
     );
   }
@@ -286,7 +307,7 @@ const EditBien = () => {
         <Box>
           <Typography variant="h4">Modifier le bien</Typography>
           <Typography variant="body2" color="text.secondary">
-            {TYPE_BIEN_LABELS[formData.type_bien]} • QR: {formData.qr_code}
+            {TYPE_BIEN_LABELS[formData.type_bien]} • QR: {formData.qr_code || 'N/A'}
           </Typography>
         </Box>
       </Box>
@@ -321,7 +342,7 @@ const EditBien = () => {
               <TextField
                 fullWidth
                 label="Type de bien"
-                value={TYPE_BIEN_LABELS[formData.type_bien]}
+                value={TYPE_BIEN_LABELS[formData.type_bien] || ''}
                 disabled
                 helperText="Le type ne peut pas être modifié après création"
               />
@@ -330,7 +351,7 @@ const EditBien = () => {
               <FormControl fullWidth>
                 <InputLabel>État</InputLabel>
                 <Select
-                  value={formData.etat}
+                  value={formData.etat || ''}
                   label="État"
                   onChange={e => handleChange('etat', e.target.value)}
                 >
@@ -345,7 +366,7 @@ const EditBien = () => {
                 fullWidth
                 label="Date d'acquisition *"
                 type="date"
-                value={formData.date_acquisition}
+                value={formData.date_acquisition || ''}
                 onChange={e => handleChange('date_acquisition', e.target.value)}
                 InputLabelProps={{ shrink: true }}
                 error={!!errors.date_acquisition}
@@ -357,7 +378,7 @@ const EditBien = () => {
                 fullWidth
                 label="Prix d'acquisition *"
                 type="number"
-                value={formData.prix_acquisition}
+                value={formData.prix_acquisition || ''}
                 onChange={e => handleChange('prix_acquisition', e.target.value)}
                 error={!!errors.prix_acquisition}
                 helperText={errors.prix_acquisition}
@@ -368,7 +389,7 @@ const EditBien = () => {
               <TextField
                 fullWidth
                 label="Localisation *"
-                value={formData.localisation}
+                value={formData.localisation || ''}
                 onChange={e => handleChange('localisation', e.target.value)}
                 error={!!errors.localisation}
                 helperText={errors.localisation}
@@ -378,7 +399,7 @@ const EditBien = () => {
               <TextField
                 fullWidth
                 label="Description"
-                value={formData.description}
+                value={formData.description || ''}
                 onChange={e => handleChange('description', e.target.value)}
                 multiline
                 rows={3}
@@ -390,7 +411,7 @@ const EditBien = () => {
         {activeStep === 1 && (
           <>
             <Typography variant="subtitle2" gutterBottom>
-              Modifier les caractéristiques de {TYPE_BIEN_LABELS[formData.type_bien]?.toLowerCase()}
+              Modifier les caractéristiques de {TYPE_BIEN_LABELS[formData.type_bien]?.toLowerCase() || 'ce bien'}
             </Typography>
             <Divider sx={{ mb: 2 }} />
             {renderSpecificFields()}
