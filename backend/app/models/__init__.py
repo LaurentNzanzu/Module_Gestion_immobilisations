@@ -13,6 +13,7 @@ from .piece_rechange import PieceRechange
 from .besoin import Besoin, StatutBesoin
 from .ligne_besoin import LigneBesoin
 from .validation import Validation, OrdreValidation, DecisionValidation
+from .maintenance import Maintenance, TypeMaintenance, StatutMaintenance
 
 __all__ = [
     "Permission",
@@ -37,5 +38,8 @@ __all__ = [
     "LigneBesoin",
     "Validation",
     "OrdreValidation",
-    "DecisionValidation"
+    "DecisionValidation",
+    "Maintenance",
+    "TypeMaintenance",
+    "StatutMaintenance"
 ]

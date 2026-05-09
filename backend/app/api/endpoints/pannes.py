@@ -13,10 +13,11 @@ router = APIRouter(prefix="/pannes", tags=["Pannes"])
 def check_panne_permission(user: Utilisateur, action: str) -> bool:
     if not user: return False
     role = user.role.nom.upper() if user.role else "USER"
-    if role in ["ADMIN", "DG"]: return True
+    if role == "ADMIN" and action == "view": return True
+    if role == "DG" and action in ["view", "create", "update"]: return True
     if role == "TECHNICIEN" and action in ["view", "create", "update"]: return True
-    if role == "COMPTABLE" and action in ["view"]: return True
-    return action == "view"
+    if role == "COMPTABLE" and action == "view": return True
+    return False
 
 @router.post("/", response_model=PanneResponse, status_code=status.HTTP_201_CREATED)
 async def declarer_panne(
@@ -28,7 +29,7 @@ async def declarer_panne(
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     service = PanneService(db)
     try:
-        return service.declarer_panne(data, current_user.id)
+        return service.declarer_panne(data, current_user.id_utilisateur)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -49,10 +50,12 @@ async def get_mes_pannes(
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    if current_user.role.nom.upper() != "TECHNICIEN":
-        raise HTTPException(status_code=403, detail="Seul un technicien peut voir ses pannes")
+    if not check_panne_permission(current_user, "view"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     service = PanneService(db)
-    return service.get_pannes_by_technicien(current_user.id, statut)
+    if current_user.role.nom.upper() == "TECHNICIEN":
+        return service.get_pannes_by_technicien(current_user.id_utilisateur, statut)
+    return service.get_pannes_actives()
 
 @router.get("/actives", response_model=List[PanneResponse])
 async def get_pannes_actives(
@@ -107,3 +110,14 @@ async def changer_statut_panne(
     if not panne:
         raise HTTPException(status_code=404, detail="Panne non trouvée")
     return panne
+
+@router.get("/statistiques/summary")
+async def get_pannes_statistiques(
+    bien_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    if not check_panne_permission(current_user, "view"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    service = PanneService(db)
+    return service.get_statistiques(bien_id)

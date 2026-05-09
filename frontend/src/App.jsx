@@ -22,6 +22,8 @@ import DeclarationPanne from './components/pannes/DeclarationPanne';
 import MesPannes from './components/pannes/MesPannes';
 import GestionPieces from './components/pannes/GestionPieces';
 import FichePanne from './components/pannes/FichePanne';
+// Phase 5 : Maintenances
+import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
 
 
 
@@ -56,7 +58,13 @@ function App() {
             <Route path="/pannes/mes-pannes" element={<MesPannes />} />
             <Route path="/pannes/pieces" element={<GestionPieces />} />
             <Route path="/pannes/:id" element={<FichePanne />} />
+            // Phase 5 - Maintenances
+            <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
+            // Dans vos routes protégées
             
+            <Route path="/maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
+            <Route path="/maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
+            <Route path="/maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
 
            
           </Route>

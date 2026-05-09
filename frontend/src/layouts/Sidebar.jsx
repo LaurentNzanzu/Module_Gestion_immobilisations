@@ -57,11 +57,9 @@ const Sidebar = () => {
       children: [
         { title: 'Tous les biens', path: '/biens' },
         { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['ADMIN'] },
-        { title: 'Gestion des pièces', path: '/pannes/pieces', icon: WrenchScrewdriverIcon, roles: ['ADMIN', 'COMPTABLE'] },
-        
+        { title: 'Gestion des pièces', path: '/pieces', roles: ['ADMIN', 'COMPTABLE'] },
       ]
     },
-    // ✅ MODIFICATION : Pannes avec sous-menu
     {
       title: 'Pannes',
       icon: ExclamationTriangleIcon,
@@ -72,7 +70,17 @@ const Sidebar = () => {
         { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG'] },
       ]
     },
-    { title: 'Maintenances', path: '/maintenances', icon: WrenchScrewdriverIcon, roles: ['ADMIN', 'TECHNICIEN'] },
+    {
+      title: 'Maintenances',
+      icon: WrenchScrewdriverIcon,
+      roles: ['ADMIN', 'TECHNICIEN'],
+      children: [
+        { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN'] },
+        { title: 'Mes maintenances', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
+        { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN'] },
+        { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN'] },
+      ]
+    },
     { title: 'Amortissements', path: '/amortissements', icon: ChartBarIcon, roles: ['ADMIN', 'COMPTABLE'] },
     { title: 'Validations', path: '/validations', icon: CheckCircleIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
     { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
@@ -128,7 +136,6 @@ const Sidebar = () => {
 
   return (
     <>
-      {/* Overlay mobile */}
       {window.innerWidth < 1024 && isOpen && (
         <div className="fixed inset-0 bg-black/50 z-20" onClick={() => setIsOpen(false)} />
       )}

@@ -34,6 +34,7 @@ class Bien(Base):
     # Ajoutez cette ligne dans la classe Bien
     pannes = relationship("Panne", back_populates="bien", cascade="all, delete-orphan")
     composants = relationship("Composant", back_populates="bien", cascade="all, delete-orphan")
+    maintenances = relationship("Maintenance", back_populates="bien", cascade="all, delete-orphan")
     
     # Discriminator pour l'héritage
     type_bien = Column(String(50))
