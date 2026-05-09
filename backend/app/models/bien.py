@@ -31,6 +31,8 @@ class Bien(Base):
     #pannes = relationship("Panne", back_populates="bien")
     #maintenances = relationship("Maintenance", back_populates="bien")
     #ecritures_comptables = relationship("EcritureComptable", back_populates="bien")
+    # Ajoutez cette ligne dans la classe Bien
+    pannes = relationship("Panne", back_populates="bien", cascade="all, delete-orphan")
     composants = relationship("Composant", back_populates="bien", cascade="all, delete-orphan")
     
     # Discriminator pour l'héritage

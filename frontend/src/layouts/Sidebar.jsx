@@ -30,9 +30,10 @@ const Sidebar = () => {
       }
     };
     const handleToggle = () => setIsOpen(prev => !prev);
-
+    
     window.addEventListener('resize', handleResize);
     window.addEventListener('toggle-sidebar', handleToggle);
+    
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('toggle-sidebar', handleToggle);
@@ -56,9 +57,21 @@ const Sidebar = () => {
       children: [
         { title: 'Tous les biens', path: '/biens' },
         { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['ADMIN'] },
+        { title: 'Gestion des pièces', path: '/pannes/pieces', icon: WrenchScrewdriverIcon, roles: ['ADMIN', 'COMPTABLE'] },
+        
       ]
     },
-    { title: 'Pannes', path: '/pannes', icon: ExclamationTriangleIcon, roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+    // ✅ MODIFICATION : Pannes avec sous-menu
+    {
+      title: 'Pannes',
+      icon: ExclamationTriangleIcon,
+      roles: ['ADMIN', 'TECHNICIEN', 'DG'],
+      children: [
+        { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN', 'ADMIN'] },
+        { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN', 'ADMIN', 'DG'] },
+        { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG'] },
+      ]
+    },
     { title: 'Maintenances', path: '/maintenances', icon: WrenchScrewdriverIcon, roles: ['ADMIN', 'TECHNICIEN'] },
     { title: 'Amortissements', path: '/amortissements', icon: ChartBarIcon, roles: ['ADMIN', 'COMPTABLE'] },
     { title: 'Validations', path: '/validations', icon: CheckCircleIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
@@ -82,10 +95,7 @@ const Sidebar = () => {
               <NavLink
                 key={idx}
                 to={item.path}
-                className={({ isActive }) => `
-                  flex justify-center p-3 mx-2 rounded-lg transition-colors
-                  ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-600 hover:bg-gray-100'}
-                `}
+                className={({ isActive }) => `flex justify-center p-3 mx-2 rounded-lg transition-colors ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-600 hover:bg-gray-100'}`}
                 title={item.title}
               >
                 <item.icon className="w-5 h-5" />
@@ -101,9 +111,7 @@ const Sidebar = () => {
                       <NavLink
                         key={cidx}
                         to={child.path}
-                        className={({ isActive }) => `
-                          block px-4 py-2 text-sm ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-700 hover:bg-gray-50'}
-                        `}
+                        className={({ isActive }) => `block px-4 py-2 text-sm ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-700 hover:bg-gray-50'}`}
                       >
                         {child.title}
                       </NavLink>
@@ -124,7 +132,6 @@ const Sidebar = () => {
       {window.innerWidth < 1024 && isOpen && (
         <div className="fixed inset-0 bg-black/50 z-20" onClick={() => setIsOpen(false)} />
       )}
-
       <aside className={`fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-gray-200 overflow-y-auto z-20 transition-transform duration-300 ${!isOpen && window.innerWidth < 1024 ? '-translate-x-full' : 'translate-x-0'}`}>
         <nav className="py-4">
           {filteredItems.map((item, idx) => {

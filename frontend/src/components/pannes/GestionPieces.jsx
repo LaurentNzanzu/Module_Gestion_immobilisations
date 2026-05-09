@@ -1,0 +1,526 @@
+// frontend/src/components/pannes/GestionPieces.jsx
+import React, { useState, useEffect } from 'react';
+import {
+  Box, Paper, Typography, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, Button, IconButton,
+  Dialog, DialogTitle, DialogContent, DialogActions,
+  TextField, Chip, Alert, CircularProgress, InputAdornment,
+  FormControl, InputLabel, Select, MenuItem, Grid, Tooltip
+} from '@mui/material';
+import {
+  Add, Edit, Delete, Search, Warning, CheckCircle,
+  LocalShipping, AttachMoney, Inventory, FilterList
+} from '@mui/icons-material';
+import { piecesService } from '../../services/pieces';
+import { useAuth } from '../../hooks/useAuth';
+import ConfirmDialog from '../common/ConfirmDialog';
+
+const GestionPieces = () => {
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission('edit_piece') || hasPermission('create_piece');
+
+  const [pieces, setPieces] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStock, setFilterStock] = useState('all'); // all, low, ok
+  const [showForm, setShowForm] = useState(false);
+  const [editingPiece, setEditingPiece] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ open: false, id: null });
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+
+  const [formData, setFormData] = useState({
+    reference: '',
+    designation: '',
+    description: '',
+    prix_achat: '',
+    prix_vente: '',
+    stock_actuel: 0,
+    stock_minimum: 5,
+    compatible_avec: '',
+    fournisseur_principal: '',
+    delai_livraison_jours: 7
+  });
+
+  useEffect(() => {
+    fetchPieces();
+  }, [filterStock]);
+
+  const fetchPieces = async () => {
+    try {
+      setLoading(true);
+      const params = { est_active: true };
+      if (filterStock === 'low') params.stock_alert = true;
+      const data = await piecesService.getAll(params);
+      setPieces(data);
+    } catch (err) {
+      console.error('Erreur chargement pièces:', err);
+      setError('Impossible de charger le catalogue');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        ...formData,
+        prix_achat: parseFloat(formData.prix_achat),
+        prix_vente: formData.prix_vente ? parseFloat(formData.prix_vente) : null,
+        stock_actuel: parseInt(formData.stock_actuel),
+        stock_minimum: parseInt(formData.stock_minimum),
+        delai_livraison_jours: parseInt(formData.delai_livraison_jours)
+      };
+
+      if (editingPiece) {
+        await piecesService.update(editingPiece.id_piece, payload);
+        setSuccess('Pièce modifiée avec succès');
+      } else {
+        await piecesService.create(payload);
+        setSuccess('Pièce ajoutée avec succès');
+      }
+      setShowForm(false);
+      setEditingPiece(null);
+      resetForm();
+      fetchPieces();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Erreur lors de l\'enregistrement');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await piecesService.delete(id);
+      setSuccess('Pièce supprimée');
+      fetchPieces();
+    } catch (err) {
+      setError('Erreur lors de la suppression');
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      reference: '',
+      designation: '',
+      description: '',
+      prix_achat: '',
+      prix_vente: '',
+      stock_actuel: 0,
+      stock_minimum: 5,
+      compatible_avec: '',
+      fournisseur_principal: '',
+      delai_livraison_jours: 7
+    });
+  };
+
+  const openEdit = (piece) => {
+    setEditingPiece(piece);
+    setFormData({
+      reference: piece.reference,
+      designation: piece.designation,
+      description: piece.description || '',
+      prix_achat: piece.prix_achat.toString(),
+      prix_vente: piece.prix_vente?.toString() || '',
+      stock_actuel: piece.stock_actuel,
+      stock_minimum: piece.stock_minimum,
+      compatible_avec: piece.compatible_avec || '',
+      fournisseur_principal: piece.fournisseur_principal || '',
+      delai_livraison_jours: piece.delai_livraison_jours
+    });
+    setShowForm(true);
+  };
+
+  // Filtrage côté frontend pour la recherche
+  const filteredPieces = pieces.filter(piece => {
+    const matchesSearch = searchTerm === '' || 
+      piece.reference.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      piece.designation.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const isLowStock = piece.stock_actuel < piece.stock_minimum;
+    const matchesStock = filterStock === 'all' || 
+      (filterStock === 'low' && isLowStock) ||
+      (filterStock === 'ok' && !isLowStock);
+    
+    return matchesSearch && matchesStock;
+  });
+
+  // Statistiques
+  const stats = {
+    total: pieces.length,
+    lowStock: pieces.filter(p => p.stock_actuel < p.stock_minimum).length,
+    totalValue: pieces.reduce((sum, p) => sum + (p.prix_achat * p.stock_actuel), 0)
+  };
+
+  if (loading && pieces.length === 0) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: 3 }}>
+      {/* En-tête */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h4">🔧 Gestion des pièces de rechange</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Catalogue et suivi des stocks
+          </Typography>
+        </Box>
+        {canEdit && (
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => { resetForm(); setEditingPiece(null); setShowForm(true); }}
+          >
+            Nouvelle pièce
+          </Button>
+        )}
+      </Box>
+
+      {/* Alertes */}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+      {success && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess(null)}>
+          {success}
+        </Alert>
+      )}
+
+      {/* Statistiques rapides */}
+      <Grid container spacing={2} sx={{ mb: 3 }}>
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Inventory color="primary" />
+            <Box>
+              <Typography variant="body2" color="text.secondary">Total pièces</Typography>
+              <Typography variant="h6">{stats.total}</Typography>
+            </Box>
+          </Paper>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Warning color={stats.lowStock > 0 ? "error" : "success"} />
+            <Box>
+              <Typography variant="body2" color="text.secondary">Alertes stock</Typography>
+              <Typography variant="h6" color={stats.lowStock > 0 ? "error" : "success"}>
+                {stats.lowStock}
+              </Typography>
+            </Box>
+          </Paper>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <AttachMoney color="success" />
+            <Box>
+              <Typography variant="body2" color="text.secondary">Valeur stock</Typography>
+              <Typography variant="h6">{stats.totalValue.toLocaleString()} FCFA</Typography>
+            </Box>
+          </Paper>
+        </Grid>
+      </Grid>
+
+      {/* Filtres et recherche */}
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Grid container spacing={2} alignItems="center">
+          <Grid item xs={12} md={6}>
+            <TextField
+              fullWidth
+              placeholder="Rechercher par référence ou désignation..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Search />
+                  </InputAdornment>
+                )
+              }}
+            />
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <FormControl fullWidth>
+              <InputLabel>Filtrer par stock</InputLabel>
+              <Select
+                value={filterStock}
+                label="Filtrer par stock"
+                onChange={(e) => setFilterStock(e.target.value)}
+                startAdornment={
+                  <InputAdornment position="start">
+                    <FilterList />
+                  </InputAdornment>
+                }
+              >
+                <MenuItem value="all">Toutes les pièces</MenuItem>
+                <MenuItem value="low">⚠️ Stock faible</MenuItem>
+                <MenuItem value="ok">✅ Stock suffisant</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={12} md={2}>
+            <Button
+              fullWidth
+              variant="outlined"
+              onClick={() => { setSearchTerm(''); setFilterStock('all'); }}
+            >
+              Réinitialiser
+            </Button>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      {/* Tableau des pièces */}
+      <TableContainer component={Paper}>
+        <Table>
+          <TableHead>
+            <TableRow sx={{ bgcolor: 'primary.main' }}>
+              <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Référence</TableCell>
+              <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Désignation</TableCell>
+              <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>Prix (FCFA)</TableCell>
+              <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Stock</TableCell>
+              <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Statut</TableCell>
+              <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Fournisseur</TableCell>
+              {canEdit && <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Actions</TableCell>}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filteredPieces.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={canEdit ? 7 : 6} align="center" sx={{ py: 4 }}>
+                  <Typography color="text.secondary">
+                    {searchTerm || filterStock !== 'all' 
+                      ? 'Aucune pièce ne correspond aux critères' 
+                      : 'Aucune pièce enregistrée'}
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredPieces.map((piece) => {
+                const isLowStock = piece.stock_actuel < piece.stock_minimum;
+                return (
+                  <TableRow key={piece.id_piece} hover>
+                    <TableCell>
+                      <Typography variant="body2" fontFamily="monospace" fontWeight={500}>
+                        {piece.reference}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Box>
+                        <Typography variant="body2" fontWeight={500}>{piece.designation}</Typography>
+                        {piece.compatible_avec && (
+                          <Typography variant="caption" color="text.secondary">
+                            Compatible: {piece.compatible_avec}
+                          </Typography>
+                        )}
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Typography variant="body2" fontWeight={500}>
+                        {piece.prix_achat.toLocaleString()}
+                      </Typography>
+                      {piece.prix_vente && (
+                        <Typography variant="caption" color="text.secondary">
+                          Vente: {piece.prix_vente.toLocaleString()}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <Typography variant="body2" fontWeight={500}>
+                          {piece.stock_actuel} / {piece.stock_minimum}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          min: {piece.stock_minimum}
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell align="center">
+                      {isLowStock ? (
+                        <Chip
+                          icon={<Warning fontSize="small" />}
+                          label="Stock faible"
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                        />
+                      ) : (
+                        <Chip
+                          icon={<CheckCircle fontSize="small" />}
+                          label="OK"
+                          size="small"
+                          color="success"
+                          variant="outlined"
+                        />
+                      )}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <Typography variant="body2">{piece.fournisseur_principal || '—'}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          <LocalShipping fontSize="inherit" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
+                          {piece.delai_livraison_jours}j
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                    {canEdit && (
+                      <TableCell align="center">
+                        <Tooltip title="Modifier">
+                          <IconButton size="small" color="primary" onClick={() => openEdit(piece)}>
+                            <Edit />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Supprimer">
+                          <IconButton size="small" color="error" onClick={() => setDeleteConfirm({ open: true, id: piece.id_piece })}>
+                            <Delete />
+                          </IconButton>
+                        </Tooltip>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {/* Formulaire Modal */}
+      <Dialog open={showForm} onClose={() => { setShowForm(false); setEditingPiece(null); resetForm(); }} maxWidth="md" fullWidth>
+        <DialogTitle>
+          {editingPiece ? 'Modifier la pièce' : 'Nouvelle pièce de rechange'}
+        </DialogTitle>
+        <form onSubmit={handleSubmit}>
+          <DialogContent>
+            <Grid container spacing={2} sx={{ mt: 1 }}>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  label="Référence *"
+                  value={formData.reference}
+                  onChange={(e) => setFormData({ ...formData, reference: e.target.value })}
+                  required
+                  inputProps={{ maxLength: 100 }}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  label="Désignation *"
+                  value={formData.designation}
+                  onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                  required
+                  inputProps={{ maxLength: 200 }}
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  label="Description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  multiline
+                  rows={2}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Prix d'achat (FCFA) *"
+                  type="number"
+                  value={formData.prix_achat}
+                  onChange={(e) => setFormData({ ...formData, prix_achat: e.target.value })}
+                  required
+                  inputProps={{ min: 0, step: 1 }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Prix de vente (FCFA)"
+                  type="number"
+                  value={formData.prix_vente}
+                  onChange={(e) => setFormData({ ...formData, prix_vente: e.target.value })}
+                  inputProps={{ min: 0, step: 1 }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Compatible avec"
+                  value={formData.compatible_avec}
+                  onChange={(e) => setFormData({ ...formData, compatible_avec: e.target.value })}
+                  placeholder="Ex: Véhicule, Machine X..."
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Stock actuel *"
+                  type="number"
+                  value={formData.stock_actuel}
+                  onChange={(e) => setFormData({ ...formData, stock_actuel: e.target.value })}
+                  required
+                  inputProps={{ min: 0 }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Stock minimum (alerte) *"
+                  type="number"
+                  value={formData.stock_minimum}
+                  onChange={(e) => setFormData({ ...formData, stock_minimum: e.target.value })}
+                  required
+                  inputProps={{ min: 1 }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Fournisseur principal"
+                  value={formData.fournisseur_principal}
+                  onChange={(e) => setFormData({ ...formData, fournisseur_principal: e.target.value })}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField
+                  fullWidth
+                  label="Délai livraison (jours)"
+                  type="number"
+                  value={formData.delai_livraison_jours}
+                  onChange={(e) => setFormData({ ...formData, delai_livraison_jours: e.target.value })}
+                  inputProps={{ min: 1, max: 90 }}
+                />
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={() => { setShowForm(false); setEditingPiece(null); resetForm(); }} color="inherit">
+              Annuler
+            </Button>
+            <Button type="submit" variant="contained">
+              {editingPiece ? 'Mettre à jour' : 'Ajouter la pièce'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* Dialog Confirmation */}
+      <ConfirmDialog
+        open={deleteConfirm.open}
+        title="Supprimer la pièce"
+        content="Êtes-vous sûr de vouloir supprimer cette pièce ? Cette action est irréversible."
+        onConfirm={() => { handleDelete(deleteConfirm.id); setDeleteConfirm({ open: false, id: null }); }}
+        onCancel={() => setDeleteConfirm({ open: false, id: null })}
+      />
+    </Box>
+  );
+};
+
+export default GestionPieces;

@@ -17,6 +17,13 @@ import ListeBiens from './components/biens/ListeBiens';
 import NouveauBien from './components/biens/nouveau/NouveauBien';
 import FicheBien from './components/biens/FicheBien';
 import EditBien from './components/biens/EditBien';
+//DECLARATION DE PANNE
+import DeclarationPanne from './components/pannes/DeclarationPanne';
+import MesPannes from './components/pannes/MesPannes';
+import GestionPieces from './components/pannes/GestionPieces';
+import FichePanne from './components/pannes/FichePanne';
+
+
 
 function App() {
   return (
@@ -44,6 +51,14 @@ function App() {
             <Route path="biens/nouveau" element={<NouveauBien />} />
             <Route path="biens/:id" element={<FicheBien />} />
             <Route path="biens/:id/edit" element={<EditBien />} />
+            // Phase 4 - Pannes
+            <Route path="/pannes/declarer" element={<DeclarationPanne />} />
+            <Route path="/pannes/mes-pannes" element={<MesPannes />} />
+            <Route path="/pannes/pieces" element={<GestionPieces />} />
+            <Route path="/pannes/:id" element={<FichePanne />} />
+            
+
+           
           </Route>
 
           {/* 404 */}
