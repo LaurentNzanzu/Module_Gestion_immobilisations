@@ -18,6 +18,7 @@ from app.api.endpoints import (
     machines,
     ordinateurs,
     composants,
+    maintenances,
     pannes,
     pieces,
     besoins,
@@ -32,13 +33,20 @@ app = FastAPI(
     debug=settings.DEBUG
 )
 
-# === Middleware CORS ===
+# === MIDDLEWARE CORS (DOIT ÊTRE LE PREMIER) ===
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
+    expose_headers=["*"],
+    max_age=3600,
 )
 
 # === Événement de démarrage : initialisation de la base de données ===
@@ -77,7 +85,8 @@ app.include_router(composants.router, prefix=API_V1_PREFIX)
 app.include_router(pannes.router, prefix=API_V1_PREFIX)
 app.include_router(pieces.router, prefix=API_V1_PREFIX)
 app.include_router(besoins.router, prefix=API_V1_PREFIX)
-
+# Phase 5 : Maintenances
+app.include_router(maintenances.router, prefix=API_V1_PREFIX)
 
 # === Endpoints de base ===
 @app.get("/", tags=["Root"])
@@ -87,8 +96,8 @@ def read_root():
         "message": "API Gestion des Immobilisations",
         "version": "1.0.0",
         "status": "running",
-        "docs": "/api/v1/docs",
-        "redoc": "/api/v1/redoc"
+        "docs": "/docs",
+        "redoc": "/redoc"
     }
 
 @app.get("/health", tags=["Health"])

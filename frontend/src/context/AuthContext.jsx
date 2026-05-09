@@ -1,4 +1,3 @@
-// frontend/src/context/AuthContext.jsx
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import authService from '../services/auth';
 
@@ -101,10 +100,11 @@ export const AuthProvider = ({ children }) => {
   const hasPermission = (permission) => {
     if (!user) return false;
     if (hasRole('ADMIN') || hasRole('DG')) return true;
+
     const permissions = {
-      'create_panne': hasRole('TECHNICIEN'),
       'view_panne': hasRole('TECHNICIEN') || hasRole('COMPTABLE'),
-      'view_piece': hasRole('COMPTABLE'),
+      'create_panne': hasRole('TECHNICIEN'),
+      'update_panne': hasRole('TECHNICIEN'),
       'create_besoin': hasRole('TECHNICIEN') || hasRole('COMPTABLE'),
       'validate_besoin': hasRole('DG') || hasRole('COMPTABLE') || hasRole('CAISSE'),
       'edit_bien': hasRole('COMPTABLE') || hasRole('ADMIN'),
@@ -117,7 +117,14 @@ export const AuthProvider = ({ children }) => {
       'create_piece': hasRole('COMPTABLE') || hasRole('ADMIN'),
       'edit_piece': hasRole('COMPTABLE') || hasRole('ADMIN'),
       'delete_piece': hasRole('ADMIN'),
+      'view_maintenance': hasRole('TECHNICIEN') || hasRole('ADMIN'),
+      'create_maintenance': hasRole('TECHNICIEN'),
+      'update_maintenance': hasRole('TECHNICIEN'),
+      'start_maintenance': hasRole('TECHNICIEN'),
+      'complete_maintenance': hasRole('TECHNICIEN'),
+      'report_maintenance': hasRole('TECHNICIEN'),
     };
+
     return permissions[permission] || false;
   };
 

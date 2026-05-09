@@ -1,3 +1,4 @@
+import api from './api';
 export const piecesService = {
   getAll: async (params = {}) => {
     const response = await api.get('/pieces', { params });
