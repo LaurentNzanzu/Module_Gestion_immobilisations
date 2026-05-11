@@ -62,7 +62,7 @@ async def get_mes_maintenances(
     if current_user.role.nom.upper() != "TECHNICIEN":
         raise HTTPException(status_code=403, detail="Seul un technicien peut voir ses maintenances")
     service = MaintenanceService(db)
-    return service.get_maintenances_by_technicien(current_user.id_utilisateur, statut)
+    return service.get_maintenances_by_technicien(current_user.id, statut)
 
 @router.get("/a-venir", response_model=List[MaintenanceResponse])
 async def get_maintenances_a_venir(

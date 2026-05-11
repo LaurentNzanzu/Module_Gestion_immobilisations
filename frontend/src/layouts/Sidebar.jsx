@@ -75,10 +75,12 @@ const Sidebar = () => {
       icon: WrenchScrewdriverIcon,
       roles: ['ADMIN', 'TECHNICIEN'],
       children: [
-        { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN'] },
-        { title: 'Mes maintenances', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
-        { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN'] },
-        { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN'] },
+        { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+        { title: 'Liste complète', path: '/maintenances/liste', roles: ['ADMIN', 'DG'] },
+        { title: 'Alertes', path: '/maintenances/alertes', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+        { title: 'Mes interventions', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
+        { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+        { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
       ]
     },
     { title: 'Amortissements', path: '/amortissements', icon: ChartBarIcon, roles: ['ADMIN', 'COMPTABLE'] },

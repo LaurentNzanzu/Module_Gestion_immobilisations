@@ -17,13 +17,20 @@ import ListeBiens from './components/biens/ListeBiens';
 import NouveauBien from './components/biens/nouveau/NouveauBien';
 import FicheBien from './components/biens/FicheBien';
 import EditBien from './components/biens/EditBien';
-//DECLARATION DE PANNE
+// Phase 4 - Pannes, Pièces, Besoins
 import DeclarationPanne from './components/pannes/DeclarationPanne';
 import MesPannes from './components/pannes/MesPannes';
-import GestionPieces from './components/pannes/GestionPieces';
+import ListePannes from './components/pannes/ListePannes';
 import FichePanne from './components/pannes/FichePanne';
-// Phase 5 : Maintenances
+import PiecesRemplacees from './components/pannes/PiecesRemplacees';
+import GestionPieces from './components/pieces/GestionPieces';
+import ListePieces from './components/pieces/ListePieces';
+import GestionStockPieces from './components/pieces/GestionStockPieces';
+//  Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
+import ListeMaintenances from './components/maintenances/ListeMaintenances';
+import AlertesMaintenance from './components/maintenances/AlertesMaintenance';
+import FicheMaintenance from './components/maintenances/FicheMaintenance';
 
 
 
@@ -53,18 +60,28 @@ function App() {
             <Route path="biens/nouveau" element={<NouveauBien />} />
             <Route path="biens/:id" element={<FicheBien />} />
             <Route path="biens/:id/edit" element={<EditBien />} />
-            // Phase 4 - Pannes
-            <Route path="/pannes/declarer" element={<DeclarationPanne />} />
-            <Route path="/pannes/mes-pannes" element={<MesPannes />} />
-            <Route path="/pannes/pieces" element={<GestionPieces />} />
-            <Route path="/pannes/:id" element={<FichePanne />} />
-            // Phase 5 - Maintenances
-            <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
-            // Dans vos routes protégées
+            {/* === PHASE 4 - PANNES === */}
+            <Route path="pannes/declarer" element={<DeclarationPanne />} />
+            <Route path="pannes/mes-pannes" element={<MesPannes />} />
+            <Route path="pannes/liste" element={<ListePannes />} />
+            <Route path="pannes/:id" element={<FichePanne />} />
+            <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
+            <Route path="pannes" element={<ListePannes />} />
             
-            <Route path="/maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
-            <Route path="/maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
-            <Route path="/maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
+            {/* === PHASE 4 - PIÈCES === */}
+            <Route path="pieces" element={<GestionPieces />} />
+            <Route path="pieces/catalogue" element={<ListePieces />} />
+            <Route path="pieces/stock" element={<GestionStockPieces />} />
+            // Phase 5 - Maintenances
+            <Route path="maintenances/planning" element={<PlanningMaintenance />} />
+            <Route path="maintenances/liste" element={<ListeMaintenances />} />
+            <Route path="maintenances/alertes" element={<AlertesMaintenance />} />
+            <Route path="maintenances/:id" element={<FicheMaintenance />} />
+            <Route path="maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
+            <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
+            <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
+            <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
+            
 
            
           </Route>

@@ -13,17 +13,16 @@ export const useAuth = () => {
 
 const normalizeRoles = (userData) => {
   if (!userData) return [];
-  let roles = [];
   if (Array.isArray(userData.roles)) {
-    roles = userData.roles;
-  } else if (typeof userData.roles === 'string') {
-    roles = [userData.roles];
-  } else if (userData.role) {
-    roles = [userData.role];
-  } else if (userData.role_nom) {
-    roles = [userData.role_nom];
+    return userData.roles.map(r => String(r).trim().toUpperCase());
   }
-  return roles.map(r => String(r).trim().toUpperCase());
+  if (userData.role && userData.role.nom) {
+    return [String(userData.role.nom).trim().toUpperCase()];
+  }
+  if (typeof userData.role === 'string') {
+    return [userData.role.trim().toUpperCase()];
+  }
+  return [];
 };
 
 export const AuthProvider = ({ children }) => {
@@ -66,10 +65,12 @@ export const AuthProvider = ({ children }) => {
         ...result.data.user,
         roles: normalizeRoles(result.data.user)
       };
+      
       localStorage.clear();
       localStorage.setItem('access_token', result.data.token.access_token);
       localStorage.setItem('refresh_token', result.data.token.refresh_token);
       localStorage.setItem('user', JSON.stringify(userData));
+      
       setUser(userData);
       setAuthenticated(true);
       return { success: true };
@@ -87,42 +88,42 @@ export const AuthProvider = ({ children }) => {
   const hasRole = (role) => {
     if (!user || !user.roles || !Array.isArray(user.roles)) return false;
     const normalizedRole = String(role).trim().toUpperCase();
-    return user.roles.some(r => String(r).trim().toUpperCase() === normalizedRole);
+    return user.roles.some(r => r === normalizedRole);
   };
 
-  const hasAnyRole = (roles) => {
+  const hasAnyRole = (rolesList) => {
     if (!user || !user.roles || !Array.isArray(user.roles)) return false;
-    if (!Array.isArray(roles)) roles = [roles];
-    const normalizedRoles = roles.map(r => String(r).trim().toUpperCase());
-    return normalizedRoles.some(role => hasRole(role));
+    return rolesList.some(role => hasRole(role));
   };
 
   const hasPermission = (permission) => {
-    if (!user) return false;
     if (hasRole('ADMIN') || hasRole('DG')) return true;
+    if (!user) return false;
 
     const permissions = {
-      'view_panne': hasRole('TECHNICIEN') || hasRole('COMPTABLE'),
-      'create_panne': hasRole('TECHNICIEN'),
-      'update_panne': hasRole('TECHNICIEN'),
-      'create_besoin': hasRole('TECHNICIEN') || hasRole('COMPTABLE'),
-      'validate_besoin': hasRole('DG') || hasRole('COMPTABLE') || hasRole('CAISSE'),
-      'edit_bien': hasRole('COMPTABLE') || hasRole('ADMIN'),
-      'delete_bien': hasRole('ADMIN'),
-      'view_composant': hasRole('COMPTABLE') || hasRole('TECHNICIEN'),
-      'create_composant': hasRole('COMPTABLE'),
-      'edit_composant': hasRole('COMPTABLE'),
-      'delete_composant': hasRole('COMPTABLE'),
-      'view_piece': hasRole('COMPTABLE') || hasRole('TECHNICIEN') || hasRole('ADMIN'),
-      'create_piece': hasRole('COMPTABLE') || hasRole('ADMIN'),
-      'edit_piece': hasRole('COMPTABLE') || hasRole('ADMIN'),
-      'delete_piece': hasRole('ADMIN'),
-      'view_maintenance': hasRole('TECHNICIEN') || hasRole('ADMIN'),
-      'create_maintenance': hasRole('TECHNICIEN'),
-      'update_maintenance': hasRole('TECHNICIEN'),
-      'start_maintenance': hasRole('TECHNICIEN'),
-      'complete_maintenance': hasRole('TECHNICIEN'),
-      'report_maintenance': hasRole('TECHNICIEN'),
+      'view_bien': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'CAISSE']),
+      'create_bien': hasAnyRole(['ADMIN', 'DG']),
+      'edit_bien': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'delete_bien': hasAnyRole(['ADMIN', 'DG']),
+      'view_composant': hasAnyRole(['TECHNICIEN', 'COMPTABLE']),
+      'create_composant': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'edit_composant': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'delete_composant': hasAnyRole(['ADMIN', 'DG']),
+      'view_piece': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+      'create_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'edit_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'delete_piece': hasAnyRole(['ADMIN', 'DG']),
+      'manage_stock': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+      'view_besoin': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+      'create_besoin': hasAnyRole(['TECHNICIEN']),
+      'validate_besoin': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE']),
+      'view_maintenance': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+      'create_maintenance': hasAnyRole(['TECHNICIEN']),
+      'update_maintenance': hasAnyRole(['TECHNICIEN']),
+      'start_maintenance': hasAnyRole(['TECHNICIEN']),
+      'complete_maintenance': hasAnyRole(['TECHNICIEN']),
+      'validate_besoin': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE']),
+      'view_users': hasAnyRole(['ADMIN', 'DG']),
     };
 
     return permissions[permission] || false;
