@@ -25,5 +25,9 @@ export const besoinsService = {
       : `${BASE_URL}/${besoinId}/valider?decision=${decision}`;
     const response = await api.post(url);
     return response.data;
+  },
+  getAll: async () => {
+    const response = await api.get(BASE_URL); // Assurez-vous que l'API retourne la liste complète
+    return response.data;
   }
 };

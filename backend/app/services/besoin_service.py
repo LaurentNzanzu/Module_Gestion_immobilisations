@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import Optional, List
 from datetime import datetime
 from ..models.besoin import Besoin, StatutBesoin
@@ -13,15 +13,19 @@ class BesoinService:
         self.db = db
 
     def _generer_numero_demande(self) -> str:
+        """Génère un numéro unique pour la demande"""
         annee = datetime.utcnow().year
         count = self.db.query(Besoin).filter(Besoin.date_creation >= datetime(annee, 1, 1)).count()
         return f"DEM-{annee}-{count + 1:04d}"
 
     def create_besoin(self, data: BesoinCreate) -> Besoin:
+        """Crée un besoin à partir d'une panne"""
+        # Vérifier que la panne existe
         panne = self.db.query(Panne).filter(Panne.id_panne == data.id_panne).first()
         if not panne:
             raise ValueError(f"Panne {data.id_panne} non trouvée")
         
+        # Créer le besoin
         besoin = Besoin(
             id_panne=data.id_panne,
             numero_demande=self._generer_numero_demande(),
@@ -31,6 +35,7 @@ class BesoinService:
         self.db.add(besoin)
         self.db.flush()
         
+        # Ajouter les lignes
         total = 0
         for ligne_data in data.lignes:
             piece = self.db.query(PieceRechange).filter(PieceRechange.id_piece == ligne_data.id_piece).first()
@@ -46,12 +51,16 @@ class BesoinService:
             )
             self.db.add(ligne)
             total += ligne.prix_total
-            
+        
         besoin.montant_total = total
         self.db.commit()
-        self.db.refresh(besoin)
         
-        # Mettre à jour la panne
+        # ✅ CORRECTION : Charger les relations avec joinedload avant de retourner
+        besoin = self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.id_besoin == besoin.id_besoin).first()
+        
+        # Mettre à jour le statut de la panne
         panne.statut = StatutPanne.EN_VALIDATION
         panne.cout_total_reparation = total
         self.db.commit()
@@ -59,12 +68,19 @@ class BesoinService:
         return besoin
 
     def get_besoin(self, id_besoin: int) -> Optional[Besoin]:
-        return self.db.query(Besoin).filter(Besoin.id_besoin == id_besoin).first()
+        """Récupère un besoin par son ID avec ses lignes et pièces"""
+        return self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.id_besoin == id_besoin).first()
 
     def get_besoins_by_panne(self, id_panne: int) -> List[Besoin]:
-        return self.db.query(Besoin).filter(Besoin.id_panne == id_panne).order_by(Besoin.date_creation.desc()).all()
+        """Récupère tous les besoins d'une panne"""
+        return self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.id_panne == id_panne).order_by(Besoin.date_creation.desc()).all()
 
     def get_besoins_a_valider(self, role: str) -> List[Besoin]:
+        """Récupère les besoins en attente de validation pour un rôle donné"""
         if role == "DG":
             statut_attente = StatutBesoin.BROUILLON
         elif role == "COMPTABLE":
@@ -73,16 +89,22 @@ class BesoinService:
             statut_attente = StatutBesoin.COMPTABLE_VALIDE
         else:
             return []
-        return self.db.query(Besoin).filter(Besoin.statut == statut_attente).all()
+        
+        return self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.statut == statut_attente).all()
 
     def valider_besoin(self, id_besoin: int, id_validateur: int, ordre: str, decision: str, commentaire: str = None) -> Optional[Besoin]:
+        """Valide ou rejette un besoin"""
         besoin = self.get_besoin(id_besoin)
         if not besoin:
             return None
         
+        # Vérifier que l'ordre de validation est correct
         if not besoin.peut_etre_validee(ordre):
             raise ValueError(f"Ce besoin n'est pas en attente de validation par {ordre}")
         
+        # Créer l'enregistrement de validation
         validation = Validation(
             id_besoin=id_besoin,
             id_validateur=id_validateur,
@@ -94,12 +116,15 @@ class BesoinService:
         
         if decision == "REJETE":
             besoin.statut = StatutBesoin.REJETE
+            # Mettre à jour la panne
             panne = self.db.query(Panne).filter(Panne.id_panne == besoin.id_panne).first()
             if panne:
                 panne.statut = StatutPanne.DIAGNOSTIQUEE
         else:
+            # Si c'est la dernière validation (Caisse), approuver
             if ordre == "CAISSE":
                 besoin.statut = StatutBesoin.APPROUVEE
+                # Mettre à jour la panne
                 panne = self.db.query(Panne).filter(Panne.id_panne == besoin.id_panne).first()
                 if panne:
                     panne.statut = StatutPanne.EN_COURS
@@ -107,16 +132,29 @@ class BesoinService:
                 besoin.passer_validation_suivante()
         
         self.db.commit()
-        self.db.refresh(besoin)
+        
+        # ✅ Recharger le besoin avec ses relations pour la réponse
+        besoin = self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.id_besoin == id_besoin).first()
+        
         return besoin
 
     def update_besoin(self, id_besoin: int, data: BesoinUpdate) -> Optional[Besoin]:
+        """Met à jour un besoin"""
         besoin = self.get_besoin(id_besoin)
         if not besoin:
             return None
+        
         update_data = data.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(besoin, field, value)
+        
         self.db.commit()
-        self.db.refresh(besoin)
+        
+        # ✅ Recharger avec les relations
+        besoin = self.db.query(Besoin).options(
+            joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
+        ).filter(Besoin.id_besoin == id_besoin).first()
+        
         return besoin

@@ -19,6 +19,7 @@ from app.api.endpoints import (
     ordinateurs,
     composants,
     maintenances,
+    validations, 
     pannes,
     pieces,
     besoins,
@@ -87,6 +88,8 @@ app.include_router(pieces.router, prefix=API_V1_PREFIX)
 app.include_router(besoins.router, prefix=API_V1_PREFIX)
 # Phase 5 : Maintenances
 app.include_router(maintenances.router, prefix=API_V1_PREFIX)
+# ✅ Phase 6 : Workflow de Validation
+app.include_router(validations.router, prefix=API_V1_PREFIX)
 
 # === Endpoints de base ===
 @app.get("/", tags=["Root"])

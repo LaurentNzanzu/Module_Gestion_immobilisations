@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, computed_field
 from datetime import datetime
 from typing import Optional, List
 from enum import Enum
@@ -28,14 +28,26 @@ class BesoinUpdate(BaseModel):
 class LigneBesoinResponse(BaseModel):
     id_ligne: int
     id_piece: int
-    reference_piece: str
-    designation_piece: str
     quantite: int
     prix_unitaire: float
     prix_total: float
+    
+    # ✅ Champs calculés via computed_field pour accéder aux données de la pièce
+    @computed_field
+    @property
+    def reference_piece(self) -> Optional[str]:
+        if hasattr(self, 'piece') and self.piece:
+            return self.piece.reference
+        return None
+    
+    @computed_field
+    @property
+    def designation_piece(self) -> Optional[str]:
+        if hasattr(self, 'piece') and self.piece:
+            return self.piece.designation
+        return None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class BesoinResponse(BaseModel):
     id_besoin: int
@@ -46,6 +58,5 @@ class BesoinResponse(BaseModel):
     statut: StatutBesoinEnum
     observations: Optional[str] = None
     lignes: List[LigneBesoinResponse]
-
-    class Config:
-        from_attributes = True
+    
+    model_config = ConfigDict(from_attributes=True)

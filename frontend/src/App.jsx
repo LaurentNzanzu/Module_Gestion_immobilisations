@@ -26,11 +26,16 @@ import PiecesRemplacees from './components/pannes/PiecesRemplacees';
 import GestionPieces from './components/pieces/GestionPieces';
 import ListePieces from './components/pieces/ListePieces';
 import GestionStockPieces from './components/pieces/GestionStockPieces';
+import NouveauBesoin from './components/besoins/NouveauBesoin';
 //  Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
 import ListeMaintenances from './components/maintenances/ListeMaintenances';
 import AlertesMaintenance from './components/maintenances/AlertesMaintenance';
 import FicheMaintenance from './components/maintenances/FicheMaintenance';
+// ✅ Phase 6 - Validations (NOUVEAU)
+import ValidationsEnAttente from './components/validations/ValidationsEnAttente';
+import FicheValidation from './components/validations/FicheValidation';
+import HistoriqueValidations from './components/validations/HistoriqueValidations';
 
 
 
@@ -67,12 +72,13 @@ function App() {
             <Route path="pannes/:id" element={<FichePanne />} />
             <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
             <Route path="pannes" element={<ListePannes />} />
+            <Route path="/besoins/nouveau" element={<NouveauBesoin />} />
             
             {/* === PHASE 4 - PIÈCES === */}
             <Route path="pieces" element={<GestionPieces />} />
             <Route path="pieces/catalogue" element={<ListePieces />} />
             <Route path="pieces/stock" element={<GestionStockPieces />} />
-            // Phase 5 - Maintenances
+            {/* === PHASE 5 - MAINTENANCES === */}
             <Route path="maintenances/planning" element={<PlanningMaintenance />} />
             <Route path="maintenances/liste" element={<ListeMaintenances />} />
             <Route path="maintenances/alertes" element={<AlertesMaintenance />} />
@@ -81,6 +87,12 @@ function App() {
             <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
             <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
             <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
+             {/* ✅ Phase 6 - Validations (NOUVEAU) */}
+            <Route path="validations" element={<ValidationsEnAttente />} />
+            <Route path="validations/:id" element={<FicheValidation />} />
+            <Route path="validations/historique" element={<HistoriqueValidations />} />
+
+            
             
 
            
