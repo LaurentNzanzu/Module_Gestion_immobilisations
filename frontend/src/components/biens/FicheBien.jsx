@@ -9,7 +9,7 @@ import {
 import {
   ArrowBack, Edit, Delete, QrCode, History, Warning,
   CheckCircle, Build, AccountBalance, CalendarToday,
-  LocationOn, AttachMoney, Info, PieChart
+  LocationOn, AttachMoney, Info, PieChart, CopyAll
 } from '@mui/icons-material';
 import { biensService } from '../../services/biens';
 import { useAuth } from '../../hooks/useAuth';
@@ -17,7 +17,6 @@ import { formatDate, formatPrice } from '../../utils/formatters';
 import { ETAT_BIEN_OPTIONS, TYPE_BIEN_LABELS, ETAT_BIEN_COLORS } from '../../utils/constants';
 import QRCodeGenerator from '../common/QRCodeGenerator';
 import ConfirmDialog from '../common/ConfirmDialog';
-// ✅ IMPORTS DES COMPOSANTS COMPOSANTS
 import ComposantsList from '../composants/ComposantsList';
 import AnalyseComposantsPreview from '../composants/AnalyseComposantsPreview';
 
@@ -25,6 +24,7 @@ const FicheBien = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
+  
   const [bien, setBien] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,7 +32,6 @@ const FicheBien = () => {
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState({ open: false });
 
-  // Chargement des données du bien
   useEffect(() => {
     fetchBien();
   }, [id]);
@@ -45,14 +44,14 @@ const FicheBien = () => {
       setError(null);
     } catch (err) {
       setError('Impossible de charger les informations du bien');
-      console.error(err);
+      console.error('Erreur fetchBien:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  // Actions
   const handleEdit = () => navigate(`/biens/${id}/edit`);
+  
   const handleDelete = async () => {
     try {
       await biensService.delete(id);
@@ -61,13 +60,44 @@ const FicheBien = () => {
       setError('Erreur lors de la suppression');
     }
   };
+
   const handleTabChange = (_, newValue) => setActiveTab(newValue);
 
   const getEtatInfo = (etat) => {
-    return ETAT_BIEN_OPTIONS.find(o => o.value === etat) || { label: etat, color: '#9e9e9e' };
+    return ETAT_BIEN_OPTIONS.find(o => o.value === etat) || { label: etat || 'Inconnu', color: '#9e9e9e' };
   };
 
-  // Rendu des champs spécifiques selon le type
+  // Composant utilitaire pour afficher un champ (réutilisable)
+  const InfoField = ({ label, value, icon, copy = false, emptyValue = '—' }) => {
+    const handleCopy = async () => {
+      if (copy && value) {
+        await navigator.clipboard.writeText(String(value));
+      }
+    };
+
+    return (
+      <Box sx={{ mb: 1 }}>
+        <Typography variant="caption" color="text.secondary" display="flex" alignItems="center" gap={0.5}>
+          {icon}
+          {label}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography component="span" variant="body1" fontWeight={500}>
+            {value ? String(value) : emptyValue}
+          </Typography>
+          {copy && value && (
+            <Tooltip title="Copier">
+              <IconButton size="small" onClick={handleCopy} sx={{ p: 0.5 }}>
+                <CopyAll fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+      </Box>
+    );
+  };
+
+  // Rendu des champs spécifiques selon le type de bien
   const renderSpecificFields = () => {
     if (!bien?.type_bien) return null;
 
@@ -75,16 +105,36 @@ const FicheBien = () => {
     if (bien.type_bien === 'vehicule') {
       return (
         <Grid container spacing={2}>
-          <Grid item xs={12} md={6}><InfoField label="Type" value={bien.type_vehicule} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Marque" value={bien.marque} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Modèle" value={bien.modele} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Immatriculation" value={bien.immatriculation} copy /></Grid>
-          <Grid item xs={12} md={4}><InfoField label="Poids" value={bien.poids ? `${bien.poids} kg` : null} /></Grid>
-          <Grid item xs={12} md={4}><InfoField label="Dimensions" value={bien.dimension} /></Grid>
-          <Grid item xs={12} md={4}><InfoField label="Carburant" value={bien.type_de_carburant} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Conso. carburant" value={bien.consommation_carburant ? `${bien.consommation_carburant} L/100km` : null} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Conso. huile" value={bien.consommation_huile ? `${bien.consommation_huile} L/1000km` : null} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Propulsion" value={bien.type_propulsion} /></Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Type" value={bien.type_vehicule || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Marque" value={bien.marque || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Modèle" value={bien.modele || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Immatriculation" value={bien.immatriculation} copy emptyValue="Non renseignée" />
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <InfoField label="Poids" value={bien.poids ? `${bien.poids} kg` : null} />
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <InfoField label="Dimensions" value={bien.dimension || '—'} />
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <InfoField label="Carburant" value={bien.type_de_carburant || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Conso. carburant" value={bien.consommation_carburant ? `${bien.consommation_carburant} L/100km` : null} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Conso. huile" value={bien.consommation_huile ? `${bien.consommation_huile} L/1000km` : null} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Propulsion" value={bien.type_propulsion || '—'} />
+          </Grid>
         </Grid>
       );
     }
@@ -93,16 +143,36 @@ const FicheBien = () => {
     if (bien.type_bien === 'machine') {
       return (
         <Grid container spacing={2}>
-          <Grid item xs={12} md={6}><InfoField label="Fabricant" value={bien.fabricant} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Modèle" value={bien.modele} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="N° de série" value={bien.numero_serie} copy /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Puissance" value={bien.puissance ? `${bien.puissance} kW` : null} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Alimentation" value={bien.type_alimentation} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Tension" value={bien.tension_normal} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Service affecté" value={bien.service_affecte} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Responsable" value={bien.responsable} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Conso. élec." value={bien.consommation_elec ? `${bien.consommation_elec} kWh` : null} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Maintenance" value={bien.frequence_maintenance} /></Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Fabricant" value={bien.fabricant || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Modèle" value={bien.modele || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="N° de série" value={bien.numero_serie} copy emptyValue="Non renseigné" />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Puissance" value={bien.puissance ? `${bien.puissance} kW` : null} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Alimentation" value={bien.type_alimentation || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Tension" value={bien.tension_normal || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Service affecté" value={bien.service_affecte || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Responsable" value={bien.responsable || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Conso. élec." value={bien.consommation_elec ? `${bien.consommation_elec} kWh` : null} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Maintenance" value={bien.frequence_maintenance || '—'} />
+          </Grid>
         </Grid>
       );
     }
@@ -111,13 +181,27 @@ const FicheBien = () => {
     if (bien.type_bien === 'ordinateur') {
       return (
         <Grid container spacing={2}>
-          <Grid item xs={12} md={6}><InfoField label="Marque" value={bien.marque} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Modèle" value={bien.modele} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Processeur" value={bien.processeur} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="RAM" value={bien.ram} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Stockage" value={bien.stockage} /></Grid>
-          <Grid item xs={12} md={6}><InfoField label="Adresse IP" value={bien.adresse_ip} copy /></Grid>
-          <Grid item xs={12}><InfoField label="Utilisateur affecté" value={bien.utilisateur_affecte} /></Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Marque" value={bien.marque || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Modèle" value={bien.modele || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Processeur" value={bien.processeur || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="RAM" value={bien.ram || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Stockage" value={bien.stockage || '—'} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <InfoField label="Adresse IP" value={bien.adresse_ip} copy emptyValue="Non attribuée" />
+          </Grid>
+          <Grid item xs={12}>
+            <InfoField label="Utilisateur affecté" value={bien.utilisateur_affecte || '—'} />
+          </Grid>
         </Grid>
       );
     }
@@ -148,7 +232,7 @@ const FicheBien = () => {
   }
 
   const etatInfo = getEtatInfo(bien.etat);
-  const ageAns = bien.date_acquisition ?
+  const ageAns = bien.date_acquisition ? 
     new Date().getFullYear() - new Date(bien.date_acquisition).getFullYear() : null;
 
   return (
@@ -160,10 +244,10 @@ const FicheBien = () => {
         </IconButton>
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h4">
-            {TYPE_BIEN_LABELS[bien.type_bien]} • {bien.marque || bien.fabricant} {bien.modele}
+            {TYPE_BIEN_LABELS[bien.type_bien] || 'Bien'} • {bien.marque || bien.fabricant || ''} {bien.modele || ''}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            QR Code: {bien.qr_code}
+            QR Code: {bien.qr_code || 'Non généré'}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -207,12 +291,11 @@ const FicheBien = () => {
         {/* Colonne gauche : Informations principales */}
         <Grid item xs={12} lg={8}>
           <Paper sx={{ p: 3 }}>
-            {/* ✅ ONGLETS MIS À JOUR - 4 onglets */}
+            {/* Onglets */}
             <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 3 }} variant="scrollable" scrollButtons="auto">
               <Tab label="Informations" />
               <Tab label="Historique" />
               <Tab label="Documents" />
-              {/* ✅ NOUVEL ONGLET : Composants */}
               <Tab label="Composants" icon={<PieChart fontSize="small" />} iconPosition="start" />
             </Tabs>
 
@@ -227,7 +310,7 @@ const FicheBien = () => {
                   <CardContent>
                     <Grid container spacing={2}>
                       <Grid item xs={12} md={4}>
-                        <InfoField label="Type" value={TYPE_BIEN_LABELS[bien.type_bien]} />
+                        <InfoField label="Type" value={TYPE_BIEN_LABELS[bien.type_bien] || '—'} />
                       </Grid>
                       <Grid item xs={12} md={4}>
                         <InfoField label="État" value={
@@ -262,7 +345,7 @@ const FicheBien = () => {
                       <Grid item xs={12}>
                         <InfoField
                           label="Localisation"
-                          value={bien.localisation}
+                          value={bien.localisation || 'Non renseignée'}
                           icon={<LocationOn fontSize="small" />}
                         />
                       </Grid>
@@ -281,7 +364,7 @@ const FicheBien = () => {
                 {/* Champs spécifiques */}
                 <Card variant="outlined">
                   <CardHeader
-                    title={`Caractéristiques ${TYPE_BIEN_LABELS[bien.type_bien]?.toLowerCase()}`}
+                    title={`Caractéristiques ${TYPE_BIEN_LABELS[bien.type_bien]?.toLowerCase() || ''}`}
                     avatar={<Avatar sx={{ bgcolor: 'secondary.main' }}><Build fontSize="small" /></Avatar>}
                   />
                   <CardContent>
@@ -311,10 +394,8 @@ const FicheBien = () => {
               </Box>
             )}
 
-            {/* ✅ NOUVEAU CONTENU : Onglet Composants (activeTab === 3) */}
             {activeTab === 3 && (
               <Box sx={{ p: 2 }}>
-                {/* En-tête OHADA */}
                 <Paper
                   variant="outlined"
                   sx={{
@@ -336,10 +417,7 @@ const FicheBien = () => {
                   </Typography>
                 </Paper>
 
-                {/* Analyse visuelle (graphique) */}
                 {bien && <AnalyseComposantsPreview bienId={bien.id_bien} />}
-
-                {/* Liste et gestion des composants */}
                 <ComposantsList
                   bienId={bien.id_bien}
                   readOnly={!hasPermission('edit_bien')}
@@ -366,7 +444,7 @@ const FicheBien = () => {
               }}
             >
               <Typography variant="body2" fontFamily="monospace">
-                {bien.qr_code}
+                {bien.qr_code || 'Non généré'}
               </Typography>
             </Box>
             <Button
@@ -382,7 +460,7 @@ const FicheBien = () => {
             </Typography>
           </Paper>
 
-          {/* Valeur résiduelle (Phase 6) */}
+          {/* Valeur résiduelle */}
           <Paper sx={{ p: 3, mb: 3 }}>
             <Typography variant="subtitle2" gutterBottom>
               <AccountBalance sx={{ mr: 1, verticalAlign: 'middle', fontSize: 'small' }} />
@@ -412,7 +490,7 @@ const FicheBien = () => {
                   size="small"
                   fullWidth
                   startIcon={<Build />}
-                  onClick={() => navigate(`/pannes/nouveau?bien_id=${id}`)}
+                  onClick={() => navigate(`/pannes/declarer?bien_id=${bien.id_bien}`)}
                 >
                   Déclarer panne
                 </Button>
@@ -423,7 +501,7 @@ const FicheBien = () => {
                   size="small"
                   fullWidth
                   startIcon={<CheckCircle />}
-                  onClick={() => navigate(`/maintenances/nouveau?bien_id=${id}`)}
+                  onClick={() => navigate(`/maintenances/planning?bien_id=${bien.id_bien}`)}
                 >
                   Planifier maintenance
                 </Button>
@@ -453,46 +531,4 @@ const FicheBien = () => {
   );
 };
 
-// Composant utilitaire pour afficher un champ d'information
-const InfoField = ({ label, value, icon, copy = false }) => {
-  const handleCopy = async () => {
-    if (copy && typeof value === 'string') {
-      await navigator.clipboard.writeText(value);
-    }
-  };
-
-  return (
-    <Box>
-      <Typography 
-        variant="caption" 
-        color="text.secondary" 
-        display="flex" 
-        alignItems="center" 
-        gap={0.5}
-        component="span"  // ← Évite <p> dans <p>
-      >
-        {icon}
-        {label}
-      </Typography>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {/* ✅ FIX PRINCIPAL : component="span" au lieu de <p> par défaut */}
-        <Typography 
-          component="span" 
-          variant="body1" 
-          fontWeight={500}
-          sx={{ display: 'inline-flex', alignItems: 'center' }}
-        >
-          {value || '—'}
-        </Typography>
-        {copy && typeof value === 'string' && value && (
-          <Tooltip title="Copier">
-            <IconButton size="small" onClick={handleCopy} sx={{ p: 0.5 }}>
-              <Info fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        )}
-      </Box>
-    </Box>
-  );
-};
 export default FicheBien;

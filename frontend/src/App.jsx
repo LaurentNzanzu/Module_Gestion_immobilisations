@@ -27,11 +27,14 @@ import GestionPieces from './components/pieces/GestionPieces';
 import ListePieces from './components/pieces/ListePieces';
 import GestionStockPieces from './components/pieces/GestionStockPieces';
 import NouveauBesoin from './components/besoins/NouveauBesoin';
+import FicheBesoin from './components/besoins/FicheBesoin';
+
 //  Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
 import ListeMaintenances from './components/maintenances/ListeMaintenances';
 import AlertesMaintenance from './components/maintenances/AlertesMaintenance';
 import FicheMaintenance from './components/maintenances/FicheMaintenance';
+import NouvelleMaintenance from './components/maintenances/NouvelleMaintenance';
 // ✅ Phase 6 - Validations (NOUVEAU)
 import ValidationsEnAttente from './components/validations/ValidationsEnAttente';
 import FicheValidation from './components/validations/FicheValidation';
@@ -73,6 +76,7 @@ function App() {
             <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
             <Route path="pannes" element={<ListePannes />} />
             <Route path="/besoins/nouveau" element={<NouveauBesoin />} />
+            <Route path="/besoins/:id" element={<FicheBesoin />} />
             
             {/* === PHASE 4 - PIÈCES === */}
             <Route path="pieces" element={<GestionPieces />} />
@@ -87,6 +91,7 @@ function App() {
             <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
             <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
             <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
+            <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
              {/* ✅ Phase 6 - Validations (NOUVEAU) */}
             <Route path="validations" element={<ValidationsEnAttente />} />
             <Route path="validations/:id" element={<FicheValidation />} />

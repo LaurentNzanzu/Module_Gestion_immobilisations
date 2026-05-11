@@ -14,17 +14,11 @@ class ValidationService:
         besoins = []
         
         if role == "DG":
-            besoins = self.db.query(Besoin).filter(
-                Besoin.statut == StatutBesoin.BROUILLON
-            ).all()
+            besoins = self.db.query(Besoin).filter(Besoin.statut == StatutBesoin.BROUILLON).all()
         elif role == "COMPTABLE":
-            besoins = self.db.query(Besoin).filter(
-                Besoin.statut == StatutBesoin.DG_VALIDE
-            ).all()
+            besoins = self.db.query(Besoin).filter(Besoin.statut == StatutBesoin.DG_VALIDE).all()
         elif role == "CAISSE":
-            besoins = self.db.query(Besoin).filter(
-                Besoin.statut == StatutBesoin.COMPTABLE_VALIDE
-            ).all()
+            besoins = self.db.query(Besoin).filter(Besoin.statut == StatutBesoin.COMPTABLE_VALIDE).all()
         
         result = []
         for besoin in besoins:
@@ -51,7 +45,6 @@ class ValidationService:
                     for v in besoin.validations
                 ]
             })
-        
         return result
 
     def valider_besoin(self, besoin_id: int, id_validateur: int, ordre_validateur: str, decision: str, commentaire: str = None) -> dict:
@@ -63,8 +56,9 @@ class ValidationService:
         if not ordre_enum:
             raise ValueError(f"Ordre de validation invalide: {ordre_validateur}")
         
+        # Vérification de la permission basée sur le statut actuel
         if not besoin.peut_etre_validee(ordre_validateur):
-            raise ValueError(f"Ce besoin n'est pas en attente de validation par {ordre_validateur}")
+            raise ValueError(f"Ce besoin n'est pas en attente de validation par {ordre_validateur} (Statut actuel: {besoin.statut.value})")
         
         decision_enum = DecisionValidation[decision] if decision in DecisionValidation.__members__ else None
         if not decision_enum:
@@ -86,12 +80,14 @@ class ValidationService:
             if panne:
                 panne.statut = StatutPanne.DIAGNOSTIQUEE
         else:
+            # Si c'est la dernière étape (Caisse), on passe directement à APPROUVEE
             if ordre_enum == OrdreValidation.CAISSE:
                 besoin.statut = StatutBesoin.APPROUVEE
                 panne = self.db.query(Panne).filter(Panne.id_panne == besoin.id_panne).first()
                 if panne:
                     panne.statut = StatutPanne.EN_COURS
             else:
+                # Sinon on passe à l'étape suivante (DG_VALIDE ou COMPTABLE_VALIDE)
                 besoin.passer_validation_suivante()
         
         self.db.commit()
