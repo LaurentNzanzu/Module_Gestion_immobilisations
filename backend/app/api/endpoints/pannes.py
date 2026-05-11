@@ -54,7 +54,7 @@ async def get_mes_pannes(
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     service = PanneService(db)
     if current_user.role.nom.upper() == "TECHNICIEN":
-        return service.get_pannes_by_technicien(current_user.id_utilisateur, statut)
+        return service.get_pannes_by_technicien(current_user.id, statut)
     return service.get_pannes_actives()
 
 @router.get("/actives", response_model=List[PanneResponse])

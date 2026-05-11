@@ -1,4 +1,3 @@
-// frontend/src/services/maintenances.js
 import api from './api';
 
 const BASE_URL = '/maintenances';
@@ -30,8 +29,12 @@ export const maintenancesService = {
         return response.data;
     },
     
-    // ✅ CORRECTION: Ajout du slash final pour éviter la redirection 307
     create: async (data) => {
+        const response = await api.post(`${BASE_URL}/`, data);
+        return response.data;
+    },
+    
+    planifier: async (data) => {
         const response = await api.post(`${BASE_URL}/`, data);
         return response.data;
     },
