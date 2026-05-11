@@ -29,7 +29,7 @@ async def declarer_panne(
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     service = PanneService(db)
     try:
-        return service.declarer_panne(data, current_user.id_utilisateur)
+        return service.declarer_panne(data, current_user.id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 

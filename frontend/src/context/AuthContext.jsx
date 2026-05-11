@@ -97,32 +97,52 @@ export const AuthProvider = ({ children }) => {
   };
 
   const hasPermission = (permission) => {
+    // ADMIN et DG ont TOUS les droits partout
     if (hasRole('ADMIN') || hasRole('DG')) return true;
     if (!user) return false;
 
     const permissions = {
+      // --- BIENS ---
       'view_bien': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'CAISSE']),
       'create_bien': hasAnyRole(['ADMIN', 'DG']),
       'edit_bien': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
       'delete_bien': hasAnyRole(['ADMIN', 'DG']),
+
+      // --- COMPOSANTS ---
       'view_composant': hasAnyRole(['TECHNICIEN', 'COMPTABLE']),
       'create_composant': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
       'edit_composant': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
       'delete_composant': hasAnyRole(['ADMIN', 'DG']),
-      'view_piece': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+
+      // --- PIECES (Stock) ---
+      'view_piece': hasAnyRole(['TECHNICIEN', 'COMPTABLE']),
       'create_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
       'edit_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
       'delete_piece': hasAnyRole(['ADMIN', 'DG']),
-      'manage_stock': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
-      'view_besoin': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
-      'create_besoin': hasAnyRole(['TECHNICIEN']),
-      'validate_besoin': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE']),
+
+      // --- PANNES ---
+      'view_panne': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+      'create_panne': hasAnyRole(['TECHNICIEN']),
+      'update_panne': hasAnyRole(['TECHNICIEN']),
+      'delete_panne': hasAnyRole(['ADMIN', 'DG']),
+
+      // --- MAINTENANCES ---
       'view_maintenance': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
       'create_maintenance': hasAnyRole(['TECHNICIEN']),
       'update_maintenance': hasAnyRole(['TECHNICIEN']),
       'start_maintenance': hasAnyRole(['TECHNICIEN']),
       'complete_maintenance': hasAnyRole(['TECHNICIEN']),
+
+      // --- BESOINS ---
+      'view_besoin': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
+      'create_besoin': hasAnyRole(['TECHNICIEN']),
       'validate_besoin': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE']),
+
+      // --- PHASE 6: VALIDATION (NOUVEAU) ---
+      'view_validation': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE', 'ADMIN']),
+      'validate_workflow': hasAnyRole(['DG', 'COMPTABLE', 'CAISSE']),
+
+      // --- SYSTEME ---
       'view_users': hasAnyRole(['ADMIN', 'DG']),
     };
 

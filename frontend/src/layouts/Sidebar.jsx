@@ -75,16 +75,22 @@ const Sidebar = () => {
       icon: WrenchScrewdriverIcon,
       roles: ['ADMIN', 'TECHNICIEN'],
       children: [
-        { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
-        { title: 'Liste complète', path: '/maintenances/liste', roles: ['ADMIN', 'DG'] },
-        { title: 'Alertes', path: '/maintenances/alertes', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+        { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN'] },
         { title: 'Mes interventions', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
-        { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
-        { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN', 'DG'] },
+        { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN'] },
+        { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN'] },
+      ]
+    },
+    {
+      title: 'Validations',
+      icon: CheckCircleIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE', 'CAISSE'],
+      children: [
+        { title: 'En attente', path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE', 'ADMIN'] },
+        { title: 'Historique', path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
       ]
     },
     { title: 'Amortissements', path: '/amortissements', icon: ChartBarIcon, roles: ['ADMIN', 'COMPTABLE'] },
-    { title: 'Validations', path: '/validations', icon: CheckCircleIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
     { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
     { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
     { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },

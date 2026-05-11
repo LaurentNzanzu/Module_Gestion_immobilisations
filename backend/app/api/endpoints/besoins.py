@@ -6,6 +6,7 @@ from ...schemas.besoin import BesoinCreate, BesoinUpdate, BesoinResponse
 from ...services.besoin_service import BesoinService
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
+from ...models.besoin import Besoin
 
 router = APIRouter(prefix="/besoins", tags=["Besoins"])
 
@@ -57,7 +58,7 @@ async def get_besoins_a_valider(
 @router.post("/{besoin_id}/valider")
 async def valider_besoin(
     besoin_id: int,
-    decision: str = Query(..., regex="^(APPROUVE|REJETE)$"),
+    decision: str = Query(..., pattern="^(APPROUVE|REJETE)$"),
     commentaire: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
@@ -73,6 +74,25 @@ async def valider_besoin(
         return besoin
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+# ✅ NOUVEAU : Endpoint pour récupérer l'historique complet des besoins (Pagination)
+@router.get("/", response_model=List[BesoinResponse])
+async def get_all_besoins(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    """
+    Récupère la liste complète des besoins (Historique global).
+    Utile pour le module de validations et l'administrateur.
+    """
+    if not check_besoin_permission(current_user, "view"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    # Récupère les besoins triés par date de création décroissante (plus récent en premier)
+    query = db.query(Besoin).order_by(Besoin.date_creation.desc())
+    return query.offset(skip).limit(limit).all()
 
 @router.get("/{besoin_id}", response_model=BesoinResponse)
 async def get_besoin(
