@@ -14,6 +14,8 @@ from .besoin import Besoin, StatutBesoin
 from .ligne_besoin import LigneBesoin
 from .validation import Validation, OrdreValidation, DecisionValidation
 from .maintenance import Maintenance, TypeMaintenance, StatutMaintenance
+from .amortissement import Amortissement, MethodeAmortissement, StatutAmortissement
+from .ecriture_comptable import EcritureComptable, TypeOperationEnum
 
 __all__ = [
     "Permission",
@@ -41,5 +43,10 @@ __all__ = [
     "DecisionValidation",
     "Maintenance",
     "TypeMaintenance",
-    "StatutMaintenance"
+    "StatutMaintenance",
+    "Amortissement",
+    "MethodeAmortissement",
+    "StatutAmortissement",
+    "EcritureComptable",
+    "TypeOperationEnum"
 ]

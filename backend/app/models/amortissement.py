@@ -1,0 +1,49 @@
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum as SQLEnum, Text
+from sqlalchemy.orm import relationship
+from datetime import datetime
+from ..core.database import Base
+import enum
+
+class MethodeAmortissement(enum.Enum):
+    LINEAIRE = "LINEAIRE"
+    DEGRESSIF = "DEGRESSIF"
+    UNITE_PRODUCTION = "UNITE_PRODUCTION"
+    COMPOSANTS = "COMPOSANTS"
+    SPECIFIQUE_OKAPI = "SPECIFIQUE_OKAPI"
+
+class StatutAmortissement(enum.Enum):
+    EN_COURS = "EN_COURS"
+    TERMINE = "TERMINE"
+    SUSPENDU = "SUSPENDU"
+
+class Amortissement(Base):
+    __tablename__ = "amortissements"
+    id_amortissement = Column(Integer, primary_key=True, index=True)
+    id_bien = Column(Integer, ForeignKey("biens.id_bien", ondelete="CASCADE"), nullable=False)
+    exercice = Column(Integer, nullable=False)
+    methode = Column(SQLEnum(MethodeAmortissement), nullable=False)
+    valeur_origine = Column(Float, nullable=False)
+    valeur_residuelle = Column(Float, default=0.0)
+    duree_vie_comptable_ans = Column(Integer, nullable=False)
+    duree_vie_fiscale_ans = Column(Integer, nullable=False)
+    taux_comptable = Column(Float, nullable=False)
+    taux_fiscal = Column(Float, nullable=False)
+    coefficient_deg = Column(Float, nullable=True)
+    unites_totales_prevues = Column(Integer, nullable=True)
+    unites_consommees_exercice = Column(Integer, nullable=True)
+    annuite_comptable = Column(Float, nullable=False)
+    annuite_fiscale = Column(Float, nullable=False)
+    ecart_a_reintegrer = Column(Float, nullable=False)
+    cumul_comptable = Column(Float, default=0.0)
+    cumul_fiscal = Column(Float, default=0.0)
+    valeur_nette_comptable = Column(Float)
+    valeur_nette_fiscale = Column(Float)
+    date_debut = Column(DateTime, nullable=False)
+    date_fin_prevue = Column(DateTime)
+    statut = Column(SQLEnum(StatutAmortissement), default=StatutAmortissement.EN_COURS)
+    date_creation = Column(DateTime, default=datetime.utcnow)
+    duree_fournisseur = Column(Integer, nullable=True)
+    jours_ouvres_mois = Column(Integer, default=26)
+    
+    bien = relationship("Bien", back_populates="amortissements")
+    ecritures = relationship("EcritureComptable", back_populates="amortissement", cascade="all, delete-orphan")
