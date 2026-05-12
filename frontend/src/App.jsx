@@ -4,19 +4,21 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 
 // Layouts et pages
-import Layout from './layouts/Layout';
+
 import LoginPage from './pages/LoginPage';
+import Layout from './layouts/Layout';
 import ForgotPassword from './components/auth/ForgotPassword';
 import ResetPassword from './components/auth/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
-// Biens
+// Phase 2 - Biens
 import ListeBiens from './components/biens/ListeBiens';
 import NouveauBien from './components/biens/nouveau/NouveauBien';
 import FicheBien from './components/biens/FicheBien';
 import EditBien from './components/biens/EditBien';
+
 // Phase 4 - Pannes, Pièces, Besoins
 import DeclarationPanne from './components/pannes/DeclarationPanne';
 import MesPannes from './components/pannes/MesPannes';
@@ -29,18 +31,23 @@ import GestionStockPieces from './components/pieces/GestionStockPieces';
 import NouveauBesoin from './components/besoins/NouveauBesoin';
 import FicheBesoin from './components/besoins/FicheBesoin';
 
-//  Maintenances
+// Phase 5 - Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
 import ListeMaintenances from './components/maintenances/ListeMaintenances';
 import AlertesMaintenance from './components/maintenances/AlertesMaintenance';
 import FicheMaintenance from './components/maintenances/FicheMaintenance';
 import NouvelleMaintenance from './components/maintenances/NouvelleMaintenance';
-// ✅ Phase 6 - Validations (NOUVEAU)
+
+// Phase 6 - Validations
 import ValidationsEnAttente from './components/validations/ValidationsEnAttente';
 import FicheValidation from './components/validations/FicheValidation';
 import HistoriqueValidations from './components/validations/HistoriqueValidations';
 
-
+// ✅ Phase 7 - Amortissements & Comptabilité (NOUVEAU)
+import ListeAmortissements from './components/amortissements/ListeAmortissements';
+import CalculAmortissement from './components/amortissements/CalculAmortissement';
+import TableauAmortissement from './components/amortissements/TableauAmortissement';
+import EcrituresComptables from './components/amortissements/EcrituresComptables';
 
 function App() {
   return (
@@ -53,54 +60,54 @@ function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-          {/* Routes protégées - Layout à l'intérieur de ProtectedRoute */}
-          <Route 
-            path="/" 
-            element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }
-          >
+          {/* Routes protégées */}
+          <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
+
+            {/* === PHASE 2: BIENS === */}
             <Route path="biens" element={<ListeBiens />} />
             <Route path="biens/nouveau" element={<NouveauBien />} />
             <Route path="biens/:id" element={<FicheBien />} />
             <Route path="biens/:id/edit" element={<EditBien />} />
-            {/* === PHASE 4 - PANNES === */}
+
+            {/* === PHASE 4: PANNES & BESOINS === */}
+            <Route path="pannes" element={<ListePannes />} />
             <Route path="pannes/declarer" element={<DeclarationPanne />} />
             <Route path="pannes/mes-pannes" element={<MesPannes />} />
-            <Route path="pannes/liste" element={<ListePannes />} />
             <Route path="pannes/:id" element={<FichePanne />} />
             <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
-            <Route path="pannes" element={<ListePannes />} />
-            <Route path="/besoins/nouveau" element={<NouveauBesoin />} />
-            <Route path="/besoins/:id" element={<FicheBesoin />} />
             
-            {/* === PHASE 4 - PIÈCES === */}
+            <Route path="besoins/nouveau" element={<NouveauBesoin />} />
+            <Route path="besoins/:id" element={<FicheBesoin />} />
+
+            {/* === PHASE 4: PIÈCES === */}
             <Route path="pieces" element={<GestionPieces />} />
             <Route path="pieces/catalogue" element={<ListePieces />} />
             <Route path="pieces/stock" element={<GestionStockPieces />} />
-            {/* === PHASE 5 - MAINTENANCES === */}
+
+            {/* === PHASE 5: MAINTENANCES === */}
+            <Route path="maintenances" element={<PlanningMaintenance />} />
             <Route path="maintenances/planning" element={<PlanningMaintenance />} />
+            <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
             <Route path="maintenances/liste" element={<ListeMaintenances />} />
             <Route path="maintenances/alertes" element={<AlertesMaintenance />} />
             <Route path="maintenances/:id" element={<FicheMaintenance />} />
             <Route path="maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
             <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
             <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
-            <Route path="/maintenances/planning" element={<PlanningMaintenance />} />
-            <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
-             {/* ✅ Phase 6 - Validations (NOUVEAU) */}
+
+            {/* === PHASE 7: AMORTISSEMENTS & COMPTABILITÉ === */}
+            <Route path="amortissements" element={<ListeAmortissements />} />
+            <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
+            <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
+            <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
+
+            {/* === PHASE 6: VALIDATIONS === */}
             <Route path="validations" element={<ValidationsEnAttente />} />
             <Route path="validations/:id" element={<FicheValidation />} />
             <Route path="validations/historique" element={<HistoriqueValidations />} />
 
-            
-            
-
-           
           </Route>
 
           {/* 404 */}

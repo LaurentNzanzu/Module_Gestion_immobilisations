@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# coding: utf-8
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -19,11 +19,13 @@ from app.api.endpoints import (
     ordinateurs,
     composants,
     maintenances,
-    validations, 
+    validations,
     pannes,
     pieces,
     besoins,
-    qr_code
+    qr_code,
+    amortissements,          # ✅ AJOUTÉ : Phase 7
+    ecritures_comptables     # ✅ AJOUTÉ : Phase 7
 )
 
 # Création de l'application FastAPI
@@ -82,14 +84,21 @@ app.include_router(machines.router, prefix=API_V1_PREFIX)
 app.include_router(ordinateurs.router, prefix=API_V1_PREFIX)
 app.include_router(qr_code.router, prefix=API_V1_PREFIX)
 app.include_router(composants.router, prefix=API_V1_PREFIX)
+
 # Phase 4 : Pannes, Pièces et Besoins
 app.include_router(pannes.router, prefix=API_V1_PREFIX)
 app.include_router(pieces.router, prefix=API_V1_PREFIX)
 app.include_router(besoins.router, prefix=API_V1_PREFIX)
+
 # Phase 5 : Maintenances
 app.include_router(maintenances.router, prefix=API_V1_PREFIX)
+
 # ✅ Phase 6 : Workflow de Validation
 app.include_router(validations.router, prefix=API_V1_PREFIX)
+
+# ✅ Phase 7 : Amortissements & Écritures Comptables
+app.include_router(amortissements.router, prefix=API_V1_PREFIX)
+app.include_router(ecritures_comptables.router, prefix=API_V1_PREFIX)
 
 # === Endpoints de base ===
 @app.get("/", tags=["Root"])
@@ -110,7 +119,7 @@ def health_check():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        db_status = "connected"
+            db_status = "connected"
     except Exception:
         db_status = "disconnected"
 
