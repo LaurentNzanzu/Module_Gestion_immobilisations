@@ -23,10 +23,14 @@ class EcritureCreate(BaseModel):
 
 class EcritureResponse(BaseModel):
     id_ecriture: int
+    id_bien: int
     type_operation: TypeOpEnum
+    libelle: Optional[str]
     compte_debit: str
     compte_credit: str
     montant: float
     validee: bool
     date_ecriture: datetime
+    date_validation: Optional[datetime]
+    bien_designation: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)

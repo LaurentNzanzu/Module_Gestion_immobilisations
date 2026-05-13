@@ -5,10 +5,10 @@ from ..core.database import Base
 import enum
 
 class TypeOperationEnum(enum.Enum):
-    Dotation = "DOTATION_AMORTISSEMENT"
-    Cession = "CESSION"
-    Reprise = "REPRISE"
-    Depreciation = "DEPRECIATION"
+    DOTATION_AMORTISSEMENT = "DOTATION_AMORTISSEMENT"
+    CESSION = "CESSION"
+    REPRISE = "REPRISE"
+    DEPRECIATION = "DEPRECIATION"
 
 class EcritureComptable(Base):
     __tablename__ = "ecritures_comptables"
@@ -26,7 +26,7 @@ class EcritureComptable(Base):
     validee = Column(Boolean, default=False)
     date_validation = Column(DateTime)
     id_validateur = Column(Integer, ForeignKey("utilisateurs.id"), nullable=True)
-    
+
     bien = relationship("Bien", back_populates="ecritures_comptables")
     amortissement = relationship("Amortissement", back_populates="ecritures")
     validateur = relationship("Utilisateur", foreign_keys=[id_validateur])
