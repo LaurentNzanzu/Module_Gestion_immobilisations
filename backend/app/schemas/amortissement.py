@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 from typing import Optional, List
 from enum import Enum
@@ -26,9 +26,12 @@ class AmortissementCreate(BaseModel):
     coefficient_deg: Optional[float] = None
     unites_totales_prevues: Optional[int] = None
     unites_consommees_exercice: Optional[int] = None
-    date_debut: datetime
+    production_totale_prevue: Optional[int] = None
+    production_reelle_exercice: Optional[int] = None
     duree_fournisseur: Optional[int] = None
     jours_ouvres_mois: int = 26
+    jours_utilisation_annee: Optional[int] = None
+    date_debut: datetime
 
 class AmortissementUpdate(BaseModel):
     statut: Optional[StatutEnum] = None
@@ -48,3 +51,24 @@ class AmortissementResponse(BaseModel):
     statut: StatutEnum
     date_creation: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class PlanAmortissementRow(BaseModel):
+    annee: int
+    vnc_debut_c: float
+    vnc_debut_f: float
+    annuite_c: float
+    annuite_f: float
+    ecart: float
+    cumul_c: float
+    cumul_f: float
+    vnc_fin_c: float
+    vnc_fin_f: float
+
+class StatistiquesAmortissements(BaseModel):
+    total_amortissements_comptables: float
+    total_amortissements_fiscaux: float
+    total_ecarts_a_reintegrer: float
+    economie_impot_annuelle: float
+    details_par_categorie: dict
+    details_par_methode: dict
+    alertes_fin_vie: int

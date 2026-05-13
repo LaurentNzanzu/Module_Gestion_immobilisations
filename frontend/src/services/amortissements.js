@@ -3,39 +3,39 @@ import api from './api';
 const BASE_URL = '/amortissements';
 
 export const amortissementsService = {
-  /**
-   * Récupère l'historique des amortissements pour un bien spécifique
-   * Utilisé pour la page "Historique" ou l'onglet dans la fiche bien
-   */
-  getByBien: async (bienId) => {
-    const response = await api.get(`${BASE_URL}/bien/${bienId}`);
-    return response.data;
-  },
+    getByBien: async (bienId) => {
+        const response = await api.get(`${BASE_URL}/bien/${bienId}`);
+        return response.data;
+    },
 
-  /**
-   * Crée un nouvel amortissement (Lance le calcul)
-   * Utilisé pour la page "Calculateur"
-   */
-  create: async (data) => {
-    const response = await api.post(BASE_URL, data);
-    return response.data;
-  },
+    create: async (data) => {
+        const response = await api.post(BASE_URL, data);
+        return response.data;
+    },
 
-  /**
-   * Récupère le plan d'amortissement complet (tableau prévisionnel)
-   * Utilisé pour afficher le tableau détaillé après calcul
-   */
-  getPlan: async (bienId) => {
-    const response = await api.get(`${BASE_URL}/plan/${bienId}`);
-    return response.data;
-  },
+    getPlan: async (bienId) => {
+        const response = await api.get(`${BASE_URL}/plan/${bienId}`);
+        return response.data;
+    },
 
-  /**
-   * (Optionnel) Récupère la liste de tous les amortissements de l'entreprise
-   * Utile pour un dashboard global
-   */
-  getAll: async (params = {}) => {
-    const response = await api.get(BASE_URL, { params });
-    return response.data;
-  }
+    getAll: async (params = {}) => {
+        const response = await api.get(BASE_URL, { params });
+        return response.data;
+    },
+
+    getStatistics: async (annee = null) => {
+        const url = annee ? `${BASE_URL}/statistiques?annee=${annee}` : `${BASE_URL}/statistiques`;
+        const response = await api.get(url);
+        return response.data;
+    },
+
+    getEcartsFiscaux: async (annee) => {
+        const response = await api.get(`${BASE_URL}/ecarts-fiscaux?annee=${annee}`);
+        return response.data;
+    },
+
+    getAmortissementComposants: async (bienId, exercice) => {
+        const response = await api.get(`${BASE_URL}/composants/${bienId}?exercice=${exercice}`);
+        return response.data;
+    }
 };

@@ -1,4 +1,3 @@
-#from sqlalchemy import Column, Integer, String, Date, DateTime, Enum, Numeric, ForeignKey
 from sqlalchemy import Column, Integer, String, Date, DateTime, Enum, Numeric, ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -26,17 +25,50 @@ class Bien(Base):
     image = Column(String(500))
     date_creation = Column(DateTime, default=datetime.utcnow)
     
-    # Relations
-    amortissements = relationship("Amortissement", back_populates="bien")
-    #pannes = relationship("Panne", back_populates="bien")
-    #maintenances = relationship("Maintenance", back_populates="bien")
-    ecritures_comptables = relationship("EcritureComptable", back_populates="bien")
-    # Ajoutez cette ligne dans la classe Bien
-    pannes = relationship("Panne", back_populates="bien", cascade="all, delete-orphan")
-    composants = relationship("Composant", back_populates="bien", cascade="all, delete-orphan")
-    maintenances = relationship("Maintenance", back_populates="bien", cascade="all, delete-orphan")
+    # === PHASE 7 - RELATION AMORTISSEMENTS ===
+    amortissements = relationship(
+        "Amortissement", 
+        back_populates="bien", 
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
     
-    # Discriminator pour l'héritage
+    # === PHASE 4 - RELATIONS PANNES ===
+    pannes = relationship(
+        "Panne", 
+        back_populates="bien", 
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+    
+    # === PHASE 3 - RELATION COMPOSANTS ===
+    composants = relationship(
+        "Composant", 
+        back_populates="bien", 
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+    
+    # === PHASE 5 - RELATION MAINTENANCES ===
+    maintenances = relationship(
+        "Maintenance", 
+        back_populates="bien", 
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+    
+    # === PHASE 7 - RELATION ECRITURES COMPTABLES ===
+    ecritures_comptables = relationship(
+        "EcritureComptable", 
+        back_populates="bien", 
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+    
+    # === PHASE 4 - RELATION BESOINS (via pannes) ===
+    # Les besoins sont accessibles via les pannes
+    
+    # Discriminator pour l'héritage (Phase 2)
     type_bien = Column(String(50))
     
     __mapper_args__ = {

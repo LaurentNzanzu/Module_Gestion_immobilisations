@@ -4,6 +4,7 @@ from datetime import datetime
 from ..core.database import Base
 import enum
 
+
 class MethodeAmortissement(enum.Enum):
     LINEAIRE = "LINEAIRE"
     DEGRESSIF = "DEGRESSIF"
@@ -31,6 +32,11 @@ class Amortissement(Base):
     coefficient_deg = Column(Float, nullable=True)
     unites_totales_prevues = Column(Integer, nullable=True)
     unites_consommees_exercice = Column(Integer, nullable=True)
+    production_totale_prevue = Column(Integer, nullable=True)
+    production_reelle_exercice = Column(Integer, nullable=True)
+    duree_fournisseur = Column(Integer, nullable=True)
+    jours_ouvres_mois = Column(Integer, default=26)
+    jours_utilisation_annee = Column(Integer, nullable=True)
     annuite_comptable = Column(Float, nullable=False)
     annuite_fiscale = Column(Float, nullable=False)
     ecart_a_reintegrer = Column(Float, nullable=False)
@@ -42,8 +48,6 @@ class Amortissement(Base):
     date_fin_prevue = Column(DateTime)
     statut = Column(SQLEnum(StatutAmortissement), default=StatutAmortissement.EN_COURS)
     date_creation = Column(DateTime, default=datetime.utcnow)
-    duree_fournisseur = Column(Integer, nullable=True)
-    jours_ouvres_mois = Column(Integer, default=26)
-    
+
     bien = relationship("Bien", back_populates="amortissements")
     ecritures = relationship("EcritureComptable", back_populates="amortissement", cascade="all, delete-orphan")
