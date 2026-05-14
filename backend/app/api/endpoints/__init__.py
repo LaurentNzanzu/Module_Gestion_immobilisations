@@ -9,11 +9,11 @@ from .composants import router as composants_router
 from .pannes import router as pannes_router
 from .pieces import router as pieces_router
 from .besoins import router as besoins_router
-from .maintenances import router as maintenances_router  # ✅ Ajouté
+from .maintenances import router as maintenances_router
+from .amortissements import router as amortissements_router
+from .ecritures_comptables import router as ecritures_comptables_router
+from .regles_amortissement import router as regles_amortissement_router
 
-# =============================================================================
-# CONSTANTS - Noms des routers disponibles pour le chargement dynamique
-# =============================================================================
 AVAILABLE_ROUTERS: list[str] = [
     "biens",
     "vehicules",
@@ -24,12 +24,12 @@ AVAILABLE_ROUTERS: list[str] = [
     "pannes",
     "pieces",
     "besoins",
-    "maintenances",  
+    "maintenances",
+    "amortissements",
+    "ecritures_comptables",
+    "regles_amortissement",
 ]
 
-# =============================================================================
-# FONCTIONS UTILITAIRES - Chargement différé pour éviter circular imports
-# =============================================================================
 def get_router(name: str) -> Optional[APIRouter]:
     if name not in AVAILABLE_ROUTERS:
         return None
@@ -44,9 +44,6 @@ def get_router(name: str) -> Optional[APIRouter]:
         return None
 
 def get_all_active_routers() -> Dict[str, APIRouter]:
-    """
-    Récupère tous les routers actuellement disponibles et fonctionnels.
-    """
     routers = {}
     for name in AVAILABLE_ROUTERS:
         router = get_router(name)
@@ -65,15 +62,11 @@ def register_routers(app, prefix: str = "/api/v1"):
     for name, router in active_routers.items():
         app.include_router(router, prefix=prefix)
 
-# =============================================================================
-# EXPORTS PUBLICS
-# =============================================================================
-__all__ = [  # ✅ Corrigé en __all__
+__all__ = [
     "AVAILABLE_ROUTERS",
     "get_router",
     "get_all_active_routers",
     "register_routers",
-    # Routers directs
     "biens_router",
     "pannes_router",
     "pieces_router",
@@ -83,5 +76,8 @@ __all__ = [  # ✅ Corrigé en __all__
     "machines_router",
     "ordinateurs_router",
     "qr_code_router",
-    "maintenances_router"  
+    "maintenances_router",
+    "amortissements_router",
+    "ecritures_comptables_router",
+    "regles_amortissement_router",
 ]
