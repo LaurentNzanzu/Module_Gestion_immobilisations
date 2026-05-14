@@ -4,7 +4,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 
 // Layouts et pages
-
 import LoginPage from './pages/LoginPage';
 import Layout from './layouts/Layout';
 import ForgotPassword from './components/auth/ForgotPassword';
@@ -43,11 +42,12 @@ import ValidationsEnAttente from './components/validations/ValidationsEnAttente'
 import FicheValidation from './components/validations/FicheValidation';
 import HistoriqueValidations from './components/validations/HistoriqueValidations';
 
-// ✅ Phase 7 - Amortissements & Comptabilité (NOUVEAU)
+// Phase 7 - Amortissements & Comptabilité
 import ListeAmortissements from './components/amortissements/ListeAmortissements';
 import CalculAmortissement from './components/amortissements/CalculAmortissement';
 import TableauAmortissement from './components/amortissements/TableauAmortissement';
 import EcrituresComptables from './components/amortissements/EcrituresComptables';
+import GestionReglesAmortissement from './components/amortissements/GestionReglesAmortissement';
 
 function App() {
   return (
@@ -97,17 +97,17 @@ function App() {
             <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
             <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
 
-            {/* === PHASE 7: AMORTISSEMENTS & COMPTABILITÉ === */}
-            <Route path="amortissements" element={<ListeAmortissements />} />
-            <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
-            <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
-            <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
-
             {/* === PHASE 6: VALIDATIONS === */}
             <Route path="validations" element={<ValidationsEnAttente />} />
             <Route path="validations/:id" element={<FicheValidation />} />
             <Route path="validations/historique" element={<HistoriqueValidations />} />
 
+            {/* === PHASE 7: AMORTISSEMENTS & COMPTABILITÉ === */}
+            <Route path="amortissements" element={<ListeAmortissements />} />
+            <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
+            <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
+            <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
+            <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
           </Route>
 
           {/* 404 */}

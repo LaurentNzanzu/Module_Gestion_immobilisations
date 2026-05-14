@@ -4,7 +4,12 @@ import { biensService } from '../../services/biens';
 
 const CalculAmortissement = ({ bienId, onSuccess }) => {
     const [bien, setBien] = useState(null);
+    const [regles, setRegles] = useState([]);
     const [loadingBien, setLoadingBien] = useState(true);
+    const [loadingRegles, setLoadingRegles] = useState(true);
+    const [showDetails, setShowDetails] = useState(false);
+    const [calculPreview, setCalculPreview] = useState(null);
+    
     const [formData, setFormData] = useState({
         id_bien: bienId || '',
         exercice: new Date().getFullYear(),
@@ -23,6 +28,7 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
         jours_utilisation_annee: 260,
         date_debut: new Date().toISOString().split('T')[0]
     });
+    
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
     const [success, setSuccess] = useState(null);
@@ -33,40 +39,116 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
         } else if (!bienId) {
             setLoadingBien(false);
         }
+        loadRegles();
     }, [bienId]);
 
-    const loadBien = async (id) => {
-    // ✅ Validation : ID doit être un nombre positif
-    if (!id || isNaN(id) || parseInt(id) <= 0) {
-        setError('Veuillez saisir un ID de bien valide (nombre positif)');
-        setLoadingBien(false);
-        return;
-    }
-    
-    try {
-        setLoadingBien(true);
-        setError(null);
-        const data = await biensService.getById(parseInt(id));
-        setBien(data);
-        setFormData(prev => ({
-            ...prev,
-            id_bien: id,
-            valeur_origine: data.prix_acquisition || '',
-            duree_vie_comptable_ans: data.duree_vie_comptable_ans || 5,
-            duree_vie_fiscale_ans: data.duree_vie_fiscale_ans || 4
-        }));
-    } catch (err) {
-        console.error('Erreur chargement bien:', err);
-        if (err.response?.status === 404) {
-            setError(`Bien avec l'ID ${id} non trouvé`);
-        } else {
-            setError('Impossible de charger les informations du bien');
+    const loadRegles = async () => {
+        try {
+            setLoadingRegles(true);
+            const data = await amortissementsService.getRegles();
+            setRegles(data);
+        } catch (err) {
+            console.error('Erreur chargement règles:', err);
+        } finally {
+            setLoadingRegles(false);
         }
-        setBien(null);
-    } finally {
-        setLoadingBien(false);
-    }
-};
+    };
+
+    const loadBien = async (id) => {
+        if (!id || isNaN(id) || parseInt(id) <= 0) {
+            setError('Veuillez saisir un ID de bien valide (nombre positif)');
+            setLoadingBien(false);
+            return;
+        }
+        
+        try {
+            setLoadingBien(true);
+            setError(null);
+            const data = await biensService.getById(parseInt(id));
+            setBien(data);
+            
+            const regleCategorie = regles.find(r => r.categorie_bien === data.type_bien);
+            if (regleCategorie) {
+                setFormData(prev => ({
+                    ...prev,
+                    id_bien: id,
+                    valeur_origine: data.prix_acquisition || '',
+                    duree_vie_comptable_ans: data.duree_vie_comptable_ans || regleCategorie.duree_vie_ans,
+                    duree_vie_fiscale_ans: regleCategorie.duree_vie_ans,
+                    coefficient_deg: regleCategorie.coeff_deg_5_6_ans
+                }));
+            } else {
+                setFormData(prev => ({
+                    ...prev,
+                    id_bien: id,
+                    valeur_origine: data.prix_acquisition || '',
+                    duree_vie_comptable_ans: data.duree_vie_comptable_ans || 5,
+                    duree_vie_fiscale_ans: 4
+                }));
+            }
+        } catch (err) {
+            console.error('Erreur chargement bien:', err);
+            if (err.response?.status === 404) {
+                setError(`Bien avec l'ID ${id} non trouvé`);
+            } else {
+                setError('Impossible de charger les informations du bien');
+            }
+            setBien(null);
+        } finally {
+            setLoadingBien(false);
+        }
+    };
+
+    const calculerJoursProrata = () => {
+        const dateDebut = new Date(formData.date_debut);
+        const exercice = formData.exercice;
+        const debutAnnee = new Date(exercice, 0, 1);
+        
+        if (dateDebut <= debutAnnee) return 360;
+        
+        const joursDansMois = 30;
+        const moisRestants = 12 - dateDebut.getMonth();
+        const joursRestantsMois = joursDansMois - dateDebut.getDate() + 1;
+        
+        return joursRestantsMois + (moisRestants - 1) * joursDansMois;
+    };
+
+    const calculerMoisProrata = () => {
+        const dateDebut = new Date(formData.date_debut);
+        const exercice = formData.exercice;
+        const debutMois = new Date(dateDebut.getFullYear(), dateDebut.getMonth(), 1);
+        
+        if (debutMois.getFullYear() < exercice) return 12;
+        if (debutMois.getFullYear() > exercice) return 0;
+        return 12 - debutMois.getMonth();
+    };
+
+    const previewCalcul = () => {
+        const base = parseFloat(formData.valeur_origine) - parseFloat(formData.valeur_residuelle);
+        const jours = calculerJoursProrata();
+        const mois = calculerMoisProrata();
+        const tauxComptable = 100 / formData.duree_vie_comptable_ans;
+        
+        let annuite = 0;
+        if (formData.methode === 'LINEAIRE') {
+            annuite = base * (tauxComptable / 100) * (jours / 360);
+        } else if (formData.methode === 'DEGRESSIF') {
+            const tauxDeg = (tauxComptable / 100) * formData.coefficient_deg;
+            annuite = base * tauxDeg * (mois / 12);
+        }
+        
+        setCalculPreview({
+            base: base,
+            jours: jours,
+            mois: mois,
+            taux: tauxComptable,
+            annuite: annuite,
+            detailCalcul: formData.methode === 'LINEAIRE' 
+                ? `${base.toFixed(2)} × ${(tauxComptable / 100).toFixed(4)} × (${jours}/360) = ${annuite.toFixed(2)}`
+                : `${base.toFixed(2)} × ${(tauxComptable / 100 * formData.coefficient_deg).toFixed(4)} × (${mois}/12) = ${annuite.toFixed(2)}`
+        });
+        setShowDetails(true);
+    };
 
     const getDynamicFields = () => {
         const method = formData.methode;
@@ -81,11 +163,27 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                             onChange={(e) => setFormData({ ...formData, coefficient_deg: parseFloat(e.target.value) })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                         >
-                            <option value="1.25">1.25 (durée 3-4 ans)</option>
-                            <option value="1.75">1.75 (durée 5-6 ans)</option>
-                            <option value="2.25">2.25 (durée 7 ans et plus)</option>
+                            <option value="1.5">1.5 (durée 3-4 ans)</option>
+                            <option value="2.0">2.0 (durée 5-6 ans)</option>
+                            <option value="2.5">2.5 (durée 7 ans et plus)</option>
                         </select>
+                        <p className="text-xs text-gray-500 mt-1">Prorata en mois complets (RDC)</p>
                     </div>
+                    <div className="bg-blue-50 p-3 rounded-lg">
+                        <p className="text-xs text-blue-600">
+                            📅 Mois prorata: {calculerMoisProrata()} mois
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+
+        if (method === 'LINEAIRE') {
+            return (
+                <div className="bg-blue-50 p-3 rounded-lg">
+                    <p className="text-xs text-blue-600">
+                        📅 Jours prorata: {calculerJoursProrata()} jours (base 360 jours - RDC)
+                    </p>
                 </div>
             );
         }
@@ -158,6 +256,16 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
             );
         }
 
+        if (method === 'COMPOSANTS') {
+            return (
+                <div className="bg-yellow-50 p-3 rounded-lg">
+                    <p className="text-sm text-yellow-700">
+                        ⚙️ L'amortissement par composants sera calculé automatiquement à partir des composants du bien.
+                    </p>
+                </div>
+            );
+        }
+
         return null;
     };
 
@@ -198,18 +306,18 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
         }
     };
 
-    if (loadingBien) {
+    if (loadingBien || loadingRegles) {
         return (
             <div className="bg-white rounded-lg shadow p-8 text-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div>
-                <p className="mt-2 text-gray-500">Chargement du bien...</p>
+                <p className="mt-2 text-gray-500">Chargement...</p>
             </div>
         );
     }
 
     return (
         <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-xl font-bold mb-4">Calculateur d'amortissement</h3>
+            <h3 className="text-xl font-bold mb-4">Calculateur d'amortissement (RDC/SYSCOHADA)</h3>
 
             {error && (
                 <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 border border-red-200">
@@ -220,6 +328,27 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
             {success && (
                 <div className="bg-green-50 text-green-600 p-3 rounded-lg mb-4 border border-green-200">
                     {success}
+                </div>
+            )}
+
+            {showDetails && calculPreview && (
+                <div className="bg-gray-50 p-4 rounded-lg mb-4 border border-gray-200">
+                    <div className="flex justify-between items-center mb-2">
+                        <h4 className="font-bold text-gray-700">📊 Aperçu du calcul</h4>
+                        <button onClick={() => setShowDetails(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div className="text-gray-500">Base amortissable:</div>
+                        <div className="font-medium">{calculPreview.base.toFixed(2)} FCFA</div>
+                        <div className="text-gray-500">Prorata:</div>
+                        <div className="font-medium">{calculPreview.jours} jours / {calculPreview.mois} mois</div>
+                        <div className="text-gray-500">Taux:</div>
+                        <div className="font-medium">{calculPreview.taux.toFixed(2)}%</div>
+                        <div className="text-gray-500">Détail:</div>
+                        <div className="font-mono text-xs">{calculPreview.detailCalcul}</div>
+                        <div className="text-gray-500 font-bold">Annuité:</div>
+                        <div className="font-bold text-primary-600">{calculPreview.annuite.toFixed(2)} FCFA</div>
+                    </div>
                 </div>
             )}
 
@@ -267,8 +396,8 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                             onChange={(e) => setFormData({ ...formData, methode: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                         >
-                            <option value="LINEAIRE">Linéaire</option>
-                            <option value="DEGRESSIF">Dégressif</option>
+                            <option value="LINEAIRE">Linéaire (base 360 jours - RDC)</option>
+                            <option value="DEGRESSIF">Dégressif (mois complets - RDC)</option>
                             <option value="UNITE_PRODUCTION">Unités de production</option>
                             <option value="COMPOSANTS">Par composants (OHADA)</option>
                             <option value="SPECIFIQUE_OKAPI">Spécifique OKAPI</option>
@@ -281,6 +410,7 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">Valeur d'origine (FCFA)</label>
                         <input
                             type="number"
+                            step="0.01"
                             value={formData.valeur_origine}
                             onChange={(e) => setFormData({ ...formData, valeur_origine: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -291,6 +421,7 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">Valeur résiduelle (FCFA)</label>
                         <input
                             type="number"
+                            step="0.01"
                             value={formData.valeur_residuelle}
                             onChange={(e) => setFormData({ ...formData, valeur_residuelle: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -318,15 +449,19 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                             required
                         />
+                        <p className="text-xs text-gray-500 mt-1">Selon règles RDC/DGI</p>
                     </div>
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Date début amortissement</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Date de mise en service</label>
                     <input
                         type="date"
                         value={formData.date_debut}
-                        onChange={(e) => setFormData({ ...formData, date_debut: e.target.value })}
+                        onChange={(e) => {
+                            setFormData({ ...formData, date_debut: e.target.value });
+                            setShowDetails(false);
+                        }}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                         required
                     />
@@ -334,13 +469,13 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
 
                 {getDynamicFields()}
 
-                <div className="flex justify-end gap-3 pt-4 border-t">
+                <div className="flex gap-3 pt-4 border-t">
                     <button
                         type="button"
-                        onClick={() => onSuccess && onSuccess()}
-                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                        onClick={previewCalcul}
+                        className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
                     >
-                        Annuler
+                        Aperçu calcul
                     </button>
                     <button
                         type="submit"
@@ -348,6 +483,13 @@ const CalculAmortissement = ({ bienId, onSuccess }) => {
                         className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50"
                     >
                         {submitting ? 'Calcul en cours...' : 'Calculer et enregistrer'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onSuccess && onSuccess()}
+                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                    >
+                        Annuler
                     </button>
                 </div>
             </form>

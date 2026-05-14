@@ -15,14 +15,18 @@ from .ligne_besoin import LigneBesoin
 from .validation import Validation, OrdreValidation, DecisionValidation
 from .maintenance import Maintenance, TypeMaintenance, StatutMaintenance
 from .amortissement import Amortissement, MethodeAmortissement, StatutAmortissement
-from .ecriture_comptable import EcritureComptable, TypeOperationEnum
+from .ecriture_comptable import EcritureComptable, TypeOperationEnum, StatutEcriture
+from .regles_amortissement import RegleAmortissement, RegleHistorique
 
 __all__ = [
+    # Gestion des utilisateurs et permissions
     "Permission",
     "role_permissions",
     "Role",
     "Utilisateur",
     "JournalAudit",
+    
+    # Gestion des biens
     "Bien",
     "EtatBien",
     "Vehicule",
@@ -30,6 +34,8 @@ __all__ = [
     "Ordinateur",
     "DashboardWidget",
     "Composant",
+    
+    # Gestion des pannes et maintenances
     "Panne",
     "PrioritePanne",
     "StatutPanne",
@@ -44,9 +50,16 @@ __all__ = [
     "Maintenance",
     "TypeMaintenance",
     "StatutMaintenance",
+    
+    # Amortissements et règles configurables (RDC/SYSCOHADA)
     "Amortissement",
     "MethodeAmortissement",
     "StatutAmortissement",
+    "RegleAmortissement",      # Configuration dynamique des règles
+    "RegleHistorique",          # Historique des modifications des règles
+    
+    # Écritures comptables
     "EcritureComptable",
-    "TypeOperationEnum"
+    "TypeOperationEnum",
+    "StatutEcriture"            # BROUILLON, VALIDEE, REJETEE, MODIFIEE
 ]
