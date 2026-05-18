@@ -37,6 +37,9 @@ class Amortissement(Base):
     jours_prorata = Column(Integer, default=360)  # Base 360 jours pour linéaire
     mois_prorata = Column(Integer, nullable=True)  # Mois complets pour dégressif
     date_mise_en_service = Column(DateTime, nullable=True)  # Date réelle de mise en service
+    date_acquisition = Column(DateTime, nullable=True)  # Date d'acquisition pour le calcul dégressif
+    date_debut = Column(DateTime, nullable=True)  # Date de début pour le calcul linéaire
+
     
     # Champs pour unités de production
     unites_totales_prevues = Column(Integer, nullable=True)
@@ -64,7 +67,7 @@ class Amortissement(Base):
     montant_depreciation = Column(Float, default=0.0)
     
     # Dates et statut
-    date_debut = Column(DateTime, nullable=False)
+    #date_debut = Column(DateTime, nullable=False)
     date_fin_prevue = Column(DateTime)
     statut = Column(SQLEnum(StatutAmortissement), default=StatutAmortissement.EN_COURS)
     date_creation = Column(DateTime, default=datetime.utcnow)

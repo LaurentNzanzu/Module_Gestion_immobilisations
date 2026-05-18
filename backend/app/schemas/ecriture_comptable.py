@@ -3,6 +3,12 @@ from datetime import datetime
 from typing import Optional
 from enum import Enum
 
+class StatutEcritureEnum(str, Enum):
+    BROUILLON = "BROUILLON"
+    VALIDEE = "VALIDEE"
+    REJETEE = "REJETEE"
+    MODIFIEE = "MODIFIEE"
+
 class TypeOpEnum(str, Enum):
     DOTATION_AMORTISSEMENT = "DOTATION_AMORTISSEMENT"
     CESSION = "CESSION"
@@ -25,10 +31,13 @@ class EcritureResponse(BaseModel):
     id_ecriture: int
     id_bien: int
     type_operation: TypeOpEnum
+    statut: Optional[StatutEcritureEnum] = None
     libelle: Optional[str]
     compte_debit: str
     compte_credit: str
     montant: float
+    montant_original: Optional[float] = None 
+    motif_modification: Optional[str] = None   
     validee: bool
     date_ecriture: datetime
     date_validation: Optional[datetime]

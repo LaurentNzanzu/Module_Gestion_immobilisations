@@ -97,7 +97,13 @@ const Sidebar = () => {
             children: [
                 { title: 'Historique', path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
                 { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE', 'ADMIN'] },
-                { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },        ]
+                { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
+                { 
+                title: 'Configuration des règles', 
+                path: '/amortissements/regles', 
+                roles: ['COMPTABLE']  
+                },
+            ]
         },
         { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
         { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },

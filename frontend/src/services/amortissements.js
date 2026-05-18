@@ -71,5 +71,10 @@ export const amortissementsService = {
     initialiserReglesDefault: async () => {
         const response = await api.post(`${REGLES_URL}/initialiser/defaults`);
         return response.data;
+    },
+    // === DÉPRÉCIATION ===
+    appliquerDepreciation: async (bienId, data) => {
+        const response = await api.post(`${API_URL}/${bienId}/depreciation`, data);
+        return response.data;
     }
 };

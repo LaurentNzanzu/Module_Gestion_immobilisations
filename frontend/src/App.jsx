@@ -48,6 +48,8 @@ import CalculAmortissement from './components/amortissements/CalculAmortissement
 import TableauAmortissement from './components/amortissements/TableauAmortissement';
 import EcrituresComptables from './components/amortissements/EcrituresComptables';
 import GestionReglesAmortissement from './components/amortissements/GestionReglesAmortissement';
+import FicheAmortissement from './components/amortissements/FicheAmortissement';
+
 
 function App() {
   return (
@@ -108,6 +110,8 @@ function App() {
             <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
             <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
             <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
+            <Route path="amortissements/fiche/:id" element={<FicheAmortissement />} />
+            
           </Route>
 
           {/* 404 */}
