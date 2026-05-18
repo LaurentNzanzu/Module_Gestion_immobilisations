@@ -2,6 +2,24 @@
 import React, { useState, useEffect } from 'react';
 import { amortissementsService } from '../../services/amortissements';
 
+// Fonction utilitaire pour formater les erreurs FastAPI
+const formatApiError = (err) => {
+    if (err.response?.data?.detail) {
+        if (Array.isArray(err.response.data.detail)) {
+            return err.response.data.detail
+                .map(d => {
+                    const field = d.loc?.filter(l => l !== 'body').join('.') || 'champ';
+                    return `${field}: ${d.msg}`;
+                })
+                .join(', ');
+        }
+        if (typeof err.response.data.detail === 'string') {
+            return err.response.data.detail;
+        }
+    }
+    return err.message || 'Une erreur est survenue';
+};
+
 const GestionReglesAmortissement = () => {
     const [regles, setRegles] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -43,7 +61,9 @@ const GestionReglesAmortissement = () => {
             setRegles(data);
         } catch (err) {
             console.error('Erreur chargement règles:', err);
-            setError('Impossible de charger les règles');
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         } finally {
             setLoading(false);
         }
@@ -58,12 +78,13 @@ const GestionReglesAmortissement = () => {
             setLoading(true);
             const nouvellesRegles = await amortissementsService.initialiserReglesDefault();
             setSuccess(`${nouvellesRegles.length} règles par défaut ajoutées avec succès`);
-            fetchRegles();
+            await fetchRegles();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
             console.error('Erreur initialisation:', err);
-            setError(err.response?.data?.detail || 'Erreur lors de l\'initialisation');
-            setTimeout(() => setError(null), 3000);
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         } finally {
             setLoading(false);
         }
@@ -112,6 +133,7 @@ const GestionReglesAmortissement = () => {
 
         if (!editingRegle && !formData.categorie_bien) {
             setError('Veuillez sélectionner une catégorie');
+            setTimeout(() => setError(null), 3000);
             return;
         }
 
@@ -124,11 +146,13 @@ const GestionReglesAmortissement = () => {
                 setSuccess('Règle créée avec succès');
             }
             setShowModal(false);
-            fetchRegles();
+            await fetchRegles();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
             console.error('Erreur sauvegarde:', err);
-            setError(err.response?.data?.detail || 'Erreur lors de la sauvegarde');
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         }
     };
 
@@ -140,12 +164,13 @@ const GestionReglesAmortissement = () => {
         try {
             await amortissementsService.deleteRegle(idRegle);
             setSuccess('Règle supprimée avec succès');
-            fetchRegles();
+            await fetchRegles();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
             console.error('Erreur suppression:', err);
-            setError(err.response?.data?.detail || 'Erreur lors de la suppression');
-            setTimeout(() => setError(null), 3000);
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         }
     };
 
@@ -168,7 +193,8 @@ const GestionReglesAmortissement = () => {
         <div className="space-y-4">
             {error && (
                 <div className="bg-red-50 text-red-600 p-3 rounded-lg border border-red-200">
-                    {error}
+                    <p className="text-sm font-medium">Erreur</p>
+                    <p className="text-xs">{error}</p>
                 </div>
             )}
             {success && (
@@ -177,6 +203,7 @@ const GestionReglesAmortissement = () => {
                 </div>
             )}
 
+            {/* ... reste du JSX identique ... */}
             <div className="bg-white rounded-lg shadow overflow-hidden">
                 <div className="p-4 border-b bg-gray-50 flex flex-wrap gap-4 justify-between items-center">
                     <div>
@@ -277,7 +304,7 @@ const GestionReglesAmortissement = () => {
                 </ul>
             </div>
 
-            {/* Modal Création/Modification */}
+            {/* Modal Création/Modification - reste identique */}
             {showModal && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
@@ -290,6 +317,7 @@ const GestionReglesAmortissement = () => {
                             </div>
 
                             <form onSubmit={handleSubmit} className="space-y-4">
+                                {/* ... formulaire identique ... */}
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Catégorie de bien *</label>

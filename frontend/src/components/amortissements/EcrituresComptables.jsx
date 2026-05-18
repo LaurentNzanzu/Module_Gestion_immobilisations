@@ -1,7 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { ecrituresService } from '../../services/ecritures_comptables';
-import { amortissementsService } from '../../services/amortissements';
 import { formatPrice, formatDate } from '../../utils/formatters';
+
+const formatApiError = (err) => {
+    if (err.response?.data?.detail) {
+        if (Array.isArray(err.response.data.detail)) {
+            return err.response.data.detail
+                .map(d => {
+                    const field = d.loc?.filter(l => l !== 'body').join('.') || 'champ';
+                    return `${field}: ${d.msg}`;
+                })
+                .join(', ');
+        }
+        if (typeof err.response.data.detail === 'string') {
+            return err.response.data.detail;
+        }
+    }
+    return err.message || 'Une erreur est survenue';
+};
 
 const EcrituresComptables = ({ bienId }) => {
     const [ecritures, setEcritures] = useState([]);
@@ -25,10 +41,16 @@ const EcrituresComptables = ({ bienId }) => {
             } else {
                 data = await ecrituresService.getAll();
             }
-            setEcritures(data);
+            setEcritures(data || []);
         } catch (err) {
             console.error('Erreur chargement écritures:', err);
-            setError('Impossible de charger les écritures');
+            if (err.response?.status === 500) {
+                setError('Erreur serveur. Veuillez contacter l\'administrateur.');
+            } else if (err.code === 'ERR_NETWORK') {
+                setError('Impossible de se connecter au serveur. Vérifiez que le backend est en cours d\'exécution.');
+            } else {
+                setError('Impossible de charger les écritures');
+            }
         } finally {
             setLoading(false);
         }
@@ -45,18 +67,22 @@ const EcrituresComptables = ({ bienId }) => {
             fetchEcritures();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Erreur lors de la validation');
-            setTimeout(() => setError(null), 3000);
+            console.error('Erreur validation:', err);
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         }
     };
 
     const handleModifierMontant = async (id) => {
         if (!ajustementMontant || parseFloat(ajustementMontant) <= 0) {
             setError('Veuillez saisir un montant valide');
+            setTimeout(() => setError(null), 3000);
             return;
         }
         if (!motifAjustement.trim()) {
             setError('Veuillez saisir un motif pour l\'ajustement');
+            setTimeout(() => setError(null), 3000);
             return;
         }
 
@@ -70,22 +96,71 @@ const EcrituresComptables = ({ bienId }) => {
             fetchEcritures();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Erreur lors de l\'ajustement');
-            setTimeout(() => setError(null), 3000);
+            console.error('Erreur ajustement:', err);
+            const errorMessage = formatApiError(err);
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         }
     };
 
-    const handleVoirDetails = async (ecriture) => {
+    const handleVoirDetails = (ecriture) => {
         setSelectedEcriture(ecriture);
         setAjustementMontant(ecriture.montant.toString());
         
-        try {
-            const details = await ecrituresService.getDetailsCalcul(ecriture.id_ecriture);
-            setDetailsCalcul(details);
-        } catch (err) {
-            setDetailsCalcul(null);
+        let details = '';
+        
+        if (ecriture.montant_original && ecriture.montant_original !== ecriture.montant) {
+            details += `💰 Montant original calculé: ${formatPrice(ecriture.montant_original)}\n`;
+            details += `✏️ Montant ajusté: ${formatPrice(ecriture.montant)}\n`;
+            if (ecriture.motif_modification) {
+                details += `📝 Motif de l'ajustement: ${ecriture.motif_modification}\n`;
+            }
+            if (ecriture.date_modification) {
+                details += `📅 Date modification: ${formatDate(ecriture.date_modification)}\n`;
+            }
+        } else {
+            details += `💰 Montant: ${formatPrice(ecriture.montant)}\n`;
+            details += `✅ Montant original (non modifié)\n`;
         }
         
+        if (ecriture.details_calcul) {
+            try {
+                if (typeof ecriture.details_calcul === 'object') {
+                    details += `\n📐 Détail du calcul:\n`;
+                    details += `   • Base amortissable: ${formatPrice(ecriture.details_calcul.base || 0)}\n`;
+                    details += `   • Taux: ${ecriture.details_calcul.taux || 0}%\n`;
+                    details += `   • Méthode: ${ecriture.details_calcul.methode || '-'}\n`;
+                    if (ecriture.details_calcul.prorata_jours) {
+                        details += `   • Prorata jours: ${ecriture.details_calcul.prorata_jours} jours (base 360)\n`;
+                    }
+                    if (ecriture.details_calcul.prorata_mois) {
+                        details += `   • Prorata mois: ${ecriture.details_calcul.prorata_mois} mois\n`;
+                    }
+                    if (ecriture.details_calcul.coefficient) {
+                        details += `   • Coefficient dégressif: ${ecriture.details_calcul.coefficient}\n`;
+                    }
+                } else if (typeof ecriture.details_calcul === 'string' && ecriture.details_calcul.startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(ecriture.details_calcul);
+                        details += `\n📐 Détail du calcul:\n`;
+                        details += `   • Base: ${formatPrice(parsed.base || 0)}\n`;
+                        details += `   • Taux: ${parsed.taux || 0}%\n`;
+                        details += `   • Méthode: ${parsed.methode || '-'}\n`;
+                        if (parsed.prorata_jours) {
+                            details += `   • Prorata jours: ${parsed.prorata_jours} jours\n`;
+                        }
+                    } catch {
+                        details += `\n📐 Détail du calcul: ${ecriture.details_calcul}\n`;
+                    }
+                } else {
+                    details += `\n📐 Détail du calcul: ${ecriture.details_calcul}\n`;
+                }
+            } catch (err) {
+                details += `\n📐 Détail du calcul: ${ecriture.details_calcul}\n`;
+            }
+        }
+        
+        setDetailsCalcul(details);
         setShowModal(true);
     };
 
@@ -110,23 +185,19 @@ const EcrituresComptables = ({ bienId }) => {
     const filteredEcritures = getFilteredEcritures();
 
     if (loading) {
-        return (
-            <div className="bg-white rounded-lg shadow p-8 text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div>
-                <p className="mt-2 text-gray-500">Chargement des écritures...</p>
-            </div>
-        );
+        return <div className="bg-white rounded-lg shadow p-8 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div><p className="mt-2 text-gray-500">Chargement des écritures...</p></div>;
     }
 
     return (
         <div className="space-y-4">
             {error && (
-                <div className="bg-red-50 text-red-600 p-3 rounded-lg border border-red-200">
-                    {error}
+                <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 border border-red-200">
+                    <p className="text-sm font-medium">Erreur</p>
+                    <p className="text-xs">{error}</p>
                 </div>
             )}
             {success && (
-                <div className="bg-green-50 text-green-600 p-3 rounded-lg border border-green-200">
+                <div className="bg-green-50 text-green-600 p-3 rounded-lg mb-4 border border-green-200">
                     {success}
                 </div>
             )}
@@ -222,7 +293,6 @@ const EcrituresComptables = ({ bienId }) => {
                 </div>
             </div>
 
-            {/* Modal Détails et Ajustement */}
             {showModal && selectedEcriture && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
@@ -255,7 +325,7 @@ const EcrituresComptables = ({ bienId }) => {
                                 {detailsCalcul && (
                                     <div className="p-3 bg-blue-50 rounded-lg">
                                         <p className="text-sm font-bold text-blue-700 mb-2">📐 Détail du calcul</p>
-                                        <pre className="text-xs text-blue-600 whitespace-pre-wrap">{detailsCalcul}</pre>
+                                        <pre className="text-xs text-blue-600 whitespace-pre-wrap font-mono">{detailsCalcul}</pre>
                                     </div>
                                 )}
 

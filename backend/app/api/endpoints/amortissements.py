@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
+from datetime import datetime
 from ...core.database import get_db
 from ...schemas.amortissement import AmortissementCreate, AmortissementUpdate, AmortissementResponse, PlanAmortissementRow, StatistiquesAmortissements
 from ...services.amortissement_service import AmortissementService
@@ -30,7 +31,6 @@ async def calculer_et_enregistrer_amortissement(
 ):
     if not check_amortissement_permission(current_user, "create"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     bien = db.query(Bien).filter(Bien.id_bien == data.id_bien).first()
     if not bien:
         raise HTTPException(status_code=404, detail="Bien non trouvé")
@@ -40,6 +40,7 @@ async def calculer_et_enregistrer_amortissement(
 
     try:
         amort = service.creer_amortissement(data, bien.type_bien)
+        # Générer l'écriture comptable automatique
         compt_service.generer_ecriture_dotation(amort, bien.type_bien)
         return amort
     except ValueError as e:
@@ -53,7 +54,6 @@ async def get_historique_amortissements(
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     service = AmortissementService(db)
     return service.get_historique_par_bien(bien_id)
 
@@ -65,7 +65,6 @@ async def get_plan_amortissement(
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     service = AmortissementService(db)
     return service.get_plan_amortissement(bien_id)
 
@@ -77,7 +76,6 @@ async def get_statistiques_amortissements(
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     service = AmortissementService(db)
     return service.get_statistiques(annee)
 
@@ -89,21 +87,28 @@ async def get_ecarts_fiscaux(
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     service = AmortissementService(db)
     return service.get_ecarts_fiscaux(annee)
+
 @router.get("/", response_model=List[AmortissementResponse])
 async def get_all_amortissements(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
+    categorie: Optional[str] = Query(None, description="Filtrer par catégorie de bien"),
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     
-    amortissements = db.query(Amortissement).order_by(Amortissement.date_creation.desc()).offset(skip).limit(limit).all()
-    return amortissements
+    query = db.query(Amortissement).options(
+        joinedload(Amortissement.bien)
+    ).order_by(Amortissement.date_creation.desc())
+    
+    if categorie:
+        query = query.join(Bien).filter(Bien.type_bien == categorie)
+    
+    return query.offset(skip).limit(limit).all()
 
 @router.get("/composants/{bien_id}")
 async def get_amortissement_composants(
@@ -114,7 +119,109 @@ async def get_amortissement_composants(
 ):
     if not check_amortissement_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
-
     service = AmortissementService(db)
     base_fiscale = service.get_base_fiscale(bien_id)
     return service.calculer_amortissement_composants(bien_id, exercice, base_fiscale)
+
+# ✅ NOUVEAU : Endpoint pour appliquer une dépréciation
+@router.post("/{bien_id}/depreciation")
+async def appliquer_depreciation(
+    bien_id: int,
+    data: dict,  # {nouvelle_valeur, motif, date_depreciation}
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    if not check_amortissement_permission(current_user, "edit"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    service = AmortissementService(db)
+
+    try:
+        amort = service.appliquer_depreciation(
+            bien_id,
+            data["nouvelle_valeur"],
+            data.get("motif", ""),
+            datetime.fromisoformat(data["date_depreciation"])
+        )
+        return {"message": "Dépréciation appliquée avec succès", "amortissement": amort}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+# ✅ NOUVEAU : Endpoint pour modifier une écriture comptable (si statut permis)
+@router.put("/ecritures/{id_ecriture}")
+async def update_ecriture_comptable(
+    id_ecriture: int,
+    data: dict,  # {montant, commentaire}
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    if not check_amortissement_permission(current_user, "edit"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    from ...models.ecriture_comptable import EcritureComptable, StatutEcriture
+    
+    ecriture = db.query(EcritureComptable).filter(EcritureComptable.id_ecriture == id_ecriture).first()
+    if not ecriture:
+        raise HTTPException(status_code=404, detail="Écriture non trouvée")
+    
+    if ecriture.statut not in [StatutEcriture.BROUILLON, StatutEcriture.EN_ATTENTE]:
+        raise HTTPException(status_code=400, detail="Impossible de modifier une écriture validée")
+    
+    if "montant" in data:
+        ecriture.montant = float(data["montant"])
+    if "commentaire" in data:
+        ecriture.commentaire = data["commentaire"]
+    
+    ecriture.date_modification = datetime.utcnow()
+    ecriture.modifie_par = current_user.id
+    
+    db.commit()
+    db.refresh(ecriture)
+    return ecriture
+
+# ✅ NOUVEAU : Endpoint pour exporter le journal quotidien des amortissements
+@router.get("/ecritures/journal-export")
+async def get_journal_quotidien(
+    date: str = Query(..., description="Date au format YYYY-MM-DD"),
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    if not check_amortissement_permission(current_user, "view"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    try:
+        date_obj = datetime.strptime(date, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+    
+    from ...models.ecriture_comptable import EcritureComptable
+    
+    ecritures = db.query(EcritureComptable).filter(
+        EcritureComptable.type_operation == "AMORTISSEMENT",
+        EcritureComptable.date_creation >= date_obj,
+        EcritureComptable.date_creation < date_obj.replace(day=date_obj.day+1) if date_obj.day < 28 else None,
+        EcritureComptable.statut == "VALIDEE"
+    ).order_by(EcritureComptable.numero_piece).all()
+    
+    return [
+        {
+            "numero_piece": e.numero_piece,
+            "date": e.date_creation.strftime("%Y-%m-%d"),
+            "compte_debit": e.compte_debit,
+            "compte_credit": e.compte_credit,
+            "montant": e.montant,
+            "libelle": e.libelle,
+            "bien_reference": e.bien_reference if hasattr(e, 'bien_reference') else None
+        }
+        for e in ecritures
+    ]
+
+# ✅ NOUVEAU : Endpoint pour récupérer les règles d'amortissement (pour le frontend dynamique)
+@router.get("/regles")
+async def get_regles_amortissement(
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    if not check_amortissement_permission(current_user, "view"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    service = AmortissementService(db)
+    return service.get_regles_configuration()

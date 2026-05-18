@@ -122,11 +122,11 @@ const ListeAmortissements = ({ bienId }) => {
                                         <td className="px-4 py-3 text-sm text-right font-medium text-red-600">{formatPrice(item.ecart_a_reintegrer)}</td>
                                         <td className="px-4 py-3 text-sm text-right">{formatPrice(item.valeur_nette_comptable)}</td>
                                         <td className="px-4 py-3 text-center">
-                                            <button
-                                                onClick={() => navigate(`/amortissements/plan/${item.id_bien}`)}
+                                           <button
+                                                onClick={() => navigate(`/amortissements/fiche/${item.id_bien}`)}
                                                 className="text-blue-500 hover:text-blue-700 text-sm"
-                                            >
-                                                Voir plan
+                                                >
+                                                    Voir plan
                                             </button>
                                         </td>
                                     </tr>

@@ -81,7 +81,7 @@ async def create_regle(
         base_jours_annee=data.base_jours_annee,
         prorata_debut_mois=data.prorata_debut_mois,
         est_active=data.est_active,
-        modifie_par=current_user.nom_utilisateur if current_user else "systeme"
+        modifie_par=current_user.nom if current_user else "systeme"
     )
     
     db.add(regle)

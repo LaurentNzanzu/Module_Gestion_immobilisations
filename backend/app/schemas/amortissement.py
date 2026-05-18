@@ -19,10 +19,14 @@ class AmortissementCreate(BaseModel):
     id_bien: int
     exercice: int
     methode: MethodeEnum
+    date_acquisition: datetime = Field(..., description="Date d'acquisition pour le calcul dégressif")
+    date_mise_en_service: datetime = Field(..., description="Date de mise en service pour le calcul linéaire")
+    date_debut: Optional[datetime] = Field(None, deprecated=True, description="Déprécié : utiliser date_mise_en_service")
+    
     valeur_origine: float
     valeur_residuelle: float = 0.0
     duree_vie_comptable_ans: int
-    duree_vie_fiscale_ans: int
+    duree_vie_fiscale_ans: Optional[int] = None
     coefficient_deg: Optional[float] = None
     unites_totales_prevues: Optional[int] = None
     unites_consommees_exercice: Optional[int] = None
@@ -31,7 +35,7 @@ class AmortissementCreate(BaseModel):
     duree_fournisseur: Optional[int] = None
     jours_ouvres_mois: int = 26
     jours_utilisation_annee: Optional[int] = None
-    date_debut: datetime
+    
 
 class AmortissementUpdate(BaseModel):
     statut: Optional[StatutEnum] = None
