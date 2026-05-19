@@ -49,6 +49,11 @@ import TableauAmortissement from './components/amortissements/TableauAmortisseme
 import EcrituresComptables from './components/amortissements/EcrituresComptables';
 import GestionReglesAmortissement from './components/amortissements/GestionReglesAmortissement';
 import FicheAmortissement from './components/amortissements/FicheAmortissement';
+//phase 8 - Rapports & Statistiques
+import FicheMouvement from './components/mouvements/FicheMouvement';
+import HistoriqueMouvements from './components/mouvements/HistoriqueMouvements';
+import ListeMouvements from './components/mouvements/ListeMouvements';
+import NouveauMouvement from './components/mouvements/NouveauMouvement';
 
 
 function App() {
@@ -111,7 +116,12 @@ function App() {
             <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
             <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
             <Route path="amortissements/fiche/:id" element={<FicheAmortissement />} />
-            
+
+            {/* === PHASE 8: RAPPORTS & STATISTIQUES === */}
+            <Route path="mouvements/:id" element={<FicheMouvement />} />
+            <Route path="mouvements/historique" element={<HistoriqueMouvements />} />
+            <Route path="mouvements/liste" element={<ListeMouvements />} />
+            <Route path="mouvements/nouveau" element={<NouveauMouvement />} />
           </Route>
 
           {/* 404 */}
