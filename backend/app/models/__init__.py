@@ -17,6 +17,7 @@ from .maintenance import Maintenance, TypeMaintenance, StatutMaintenance
 from .amortissement import Amortissement, MethodeAmortissement, StatutAmortissement
 from .ecriture_comptable import EcritureComptable, TypeOperationEnum, StatutEcriture
 from .regles_amortissement import RegleAmortissement, RegleHistorique
+from .mouvement_bien import MouvementBien, TypeMouvementEnum
 
 __all__ = [
     # Gestion des utilisateurs et permissions
@@ -61,5 +62,7 @@ __all__ = [
     # Écritures comptables
     "EcritureComptable",
     "TypeOperationEnum",
-    "StatutEcriture"            # BROUILLON, VALIDEE, REJETEE, MODIFIEE
+    "StatutEcriture",            # BROUILLON, VALIDEE, REJETEE, MODIFIEE
+    "MouvementBien",
+    "TypeMouvementEnum"
 ]

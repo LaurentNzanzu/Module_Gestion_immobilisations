@@ -24,6 +24,8 @@ class Bien(Base):
     description = Column(String(500))
     image = Column(String(500))
     date_creation = Column(DateTime, default=datetime.utcnow)
+    date_sortie = Column(DateTime, nullable=True)  # Date de sortie/réforme
+    date_retour = Column(DateTime, nullable=True)   # Date de retour au parc
     
     # === PHASE 7 - RELATION AMORTISSEMENTS ===
     amortissements = relationship(
@@ -64,6 +66,13 @@ class Bien(Base):
         cascade="all, delete-orphan",
         lazy="select"
     )
+
+    mouvements = relationship(
+    "MouvementBien", 
+    back_populates="bien", 
+    cascade="all, delete-orphan",
+    lazy="dynamic"
+)
     
     # === PHASE 4 - RELATION BESOINS (via pannes) ===
     # Les besoins sont accessibles via les pannes

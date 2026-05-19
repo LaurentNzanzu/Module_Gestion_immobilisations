@@ -49,6 +49,14 @@ class Utilisateur(Base):
         cascade="all, delete-orphan",
         lazy="select"  # ← Chargement différé
     )
+    # Relation vers MouvementBien (mouvements réalisés par cet utilisateur)
+    mouvements_realises = relationship(
+        "MouvementBien",
+        back_populates="utilisateur",
+        foreign_keys="[MouvementBien.id_utilisateur]",
+        lazy="select"
+    )
+    
 
     # === Méthodes utilitaires ===
     def __repr__(self):

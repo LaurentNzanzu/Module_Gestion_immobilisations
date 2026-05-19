@@ -24,7 +24,8 @@ from app.api.endpoints import (
     qr_code,
     amortissements,
     ecritures_comptables,
-    regles_amortissement
+    regles_amortissement,
+    mouvements
 )
 
 app = FastAPI(
@@ -77,7 +78,7 @@ app.include_router(validations.router, prefix=API_V1_PREFIX)
 app.include_router(amortissements.router, prefix=API_V1_PREFIX)
 app.include_router(ecritures_comptables.router, prefix=API_V1_PREFIX)
 app.include_router(regles_amortissement.router, prefix=API_V1_PREFIX)
-
+app.include_router(mouvements.router, prefix=API_V1_PREFIX)
 @app.get("/", tags=["Root"])
 def read_root():
     return {
