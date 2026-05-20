@@ -54,6 +54,9 @@ import FicheMouvement from './components/mouvements/FicheMouvement';
 import HistoriqueMouvements from './components/mouvements/HistoriqueMouvements';
 import ListeMouvements from './components/mouvements/ListeMouvements';
 import NouveauMouvement from './components/mouvements/NouveauMouvement';
+// phase 9 - Notifications
+import Notifications from './components/notifications/NotificationBell';
+
 
 
 function App() {
@@ -122,6 +125,8 @@ function App() {
             <Route path="mouvements/historique" element={<HistoriqueMouvements />} />
             <Route path="mouvements/liste" element={<ListeMouvements />} />
             <Route path="mouvements/nouveau" element={<NouveauMouvement />} />
+            {/* === PHASE 9: NOTIFICATIONS === */}
+            <Route path="notifications" element={<Notifications />} />
           </Route>
 
           {/* 404 */}

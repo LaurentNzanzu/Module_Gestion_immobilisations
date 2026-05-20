@@ -56,8 +56,14 @@ class Utilisateur(Base):
         foreign_keys="[MouvementBien.id_utilisateur]",
         lazy="select"
     )
-    
-
+    # Relation vers Notification (notifications reçues par cet utilisateur)
+    notifications = relationship(
+        "Notification",
+        back_populates="destinataire",
+        foreign_keys="[Notification.id_utilisateur]",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
     # === Méthodes utilitaires ===
     def __repr__(self):
         return f"<Utilisateur(id={self.id}, email='{self.email}', role='{self.role.nom if self.role else 'N/A'}')>"

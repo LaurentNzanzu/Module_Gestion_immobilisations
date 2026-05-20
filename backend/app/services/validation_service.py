@@ -1,10 +1,17 @@
 from sqlalchemy.orm import Session
 from typing import Optional, List
 from datetime import datetime
+
+# Imports existants
 from ..models.validation import Validation, OrdreValidation, DecisionValidation
 from ..models.besoin import Besoin, StatutBesoin
 from ..models.panne import Panne, StatutPanne
 from ..models.utilisateur import Utilisateur
+
+# ✅ NOUVEAU : Imports pour les notifications
+from ..services.notification_service import NotificationService
+from ..models.notification import TypeNotificationEnum
+from ..models.role import Role
 
 class ValidationService:
     def __init__(self, db: Session):
@@ -92,7 +99,50 @@ class ValidationService:
         
         self.db.commit()
         self.db.refresh(besoin)
-        
+
+        # ✅ NOUVEAU : Gestion des notifications après validation
+        try:
+            notif_service = NotificationService(self.db)
+            
+            if decision == "APPROUVE":
+                if ordre_validateur == "DG":
+                    # Notifier le Comptable
+                    user_comptable = self.db.query(Utilisateur).join(Role).filter(Role.nom == "COMPTABLE").first()
+                    if user_comptable:
+                        notif_service.envoyer_notification(
+                            id_destinataire=user_comptable.id,
+                            type_notif=TypeNotificationEnum.BESOIN_VALIDE_DG,
+                            titre="Besoin validé par le DG",
+                            contenu=f"Action requise : Validez la demande {besoin.numero_demande}.",
+                            lien=f"/validations/{besoin.id_besoin}"
+                        )
+                elif ordre_validateur == "COMPTABLE":
+                    # Notifier la Caisse
+                    user_caisse = self.db.query(Utilisateur).join(Role).filter(Role.nom == "CAISSE").first()
+                    if user_caisse:
+                        notif_service.envoyer_notification(
+                            id_destinataire=user_caisse.id,
+                            type_notif=TypeNotificationEnum.BESOIN_VALIDE_COMPTABLE,
+                            titre="Besoin validé par le Comptable",
+                            contenu=f"Libération des fonds requise pour {besoin.numero_demande}.",
+                            lien=f"/validations/{besoin.id_besoin}"
+                        )
+                        
+            elif decision == "REJETE":
+                # Notifier le Technicien (celui qui a créé la panne/besoin)
+                # On suppose que le technicien est le déclarant de la panne associée
+                panne = self.db.query(Panne).filter(Panne.id_panne == besoin.id_panne).first()
+                if panne and panne.id_technicien:
+                    notif_service.envoyer_notification(
+                        id_destinataire=panne.id_technicien,
+                        type_notif=TypeNotificationEnum.BESOIN_REJETE,
+                        titre="Besoin rejeté",
+                        contenu=f"Votre demande {besoin.numero_demande} a été refusée.",
+                        lien=f"/pannes/{besoin.id_panne}"
+                    )
+        except Exception as e:
+            print(f"Erreur envoi notification validation: {e}")
+
         return {
             "id_besoin": besoin.id_besoin,
             "numero_demande": besoin.numero_demande,

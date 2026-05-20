@@ -18,6 +18,8 @@ from .amortissement import Amortissement, MethodeAmortissement, StatutAmortissem
 from .ecriture_comptable import EcritureComptable, TypeOperationEnum, StatutEcriture
 from .regles_amortissement import RegleAmortissement, RegleHistorique
 from .mouvement_bien import MouvementBien, TypeMouvementEnum
+from .notification import Notification
+
 
 __all__ = [
     # Gestion des utilisateurs et permissions
@@ -64,5 +66,9 @@ __all__ = [
     "TypeOperationEnum",
     "StatutEcriture",            # BROUILLON, VALIDEE, REJETEE, MODIFIEE
     "MouvementBien",
-    "TypeMouvementEnum"
+    "TypeMouvementEnum",
+    # notifications
+    "Notification",
+
+
 ]
