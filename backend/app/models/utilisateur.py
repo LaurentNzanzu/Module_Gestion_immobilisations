@@ -41,6 +41,8 @@ class Utilisateur(Base):
 
     # === Relations ===
     role = relationship("Role", back_populates="utilisateurs")
+    # Dans backend/app/models/utilisateur.py, ajouter :
+    #audit_logs = relationship("AuditLog", back_populates="utilisateur", lazy="select")
     
     # Relation vers JournalAudit (avec lazy loading pour éviter les erreurs d'initialisation)
     audit_logs = relationship(
@@ -56,8 +58,14 @@ class Utilisateur(Base):
         foreign_keys="[MouvementBien.id_utilisateur]",
         lazy="select"
     )
-    
-
+    # Relation vers Notification (notifications reçues par cet utilisateur)
+    notifications = relationship(
+        "Notification",
+        back_populates="destinataire",
+        foreign_keys="[Notification.id_utilisateur]",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
     # === Méthodes utilitaires ===
     def __repr__(self):
         return f"<Utilisateur(id={self.id}, email='{self.email}', role='{self.role.nom if self.role else 'N/A'}')>"

@@ -1,53 +1,63 @@
-# -*- coding: utf-8 -*-
-from pydantic_settings import BaseSettings
-from functools import lru_cache
-from typing import Optional, List  # ← AJOUTÉ: import List
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List, Optional
 from urllib.parse import quote_plus
 
 class Settings(BaseSettings):
-    # === Base de données ===
-    POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "@@@@"  # ← Votre mot de passe avec @
-    POSTGRES_SERVER: str = "localhost"
-    POSTGRES_PORT: str = "5432"
-    POSTGRES_DB: str = "gestion_immobilisationsDB"
+    """
+    Configuration centralisée via variables d'environnement.
+    Pydantic lit automatiquement le fichier .env à l'initialisation.
+    """
     
-    # === Construction SÉCURISÉE de l'URL de connexion ===
+    # === Base de données (OBLIGATOIRES) ===
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_SERVER: str
+    POSTGRES_PORT: str
+    POSTGRES_DB: str
+    
+    # === Sécurité JWT (OBLIGATOIRES) ===
+    SECRET_KEY: str
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    # === Configuration SMTP (Optionnel) ===
+    SMTP_SERVER: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    MAIL_FROM: Optional[str] = None
+    
+    # === CORS Configuration ===
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://localhost:8000", 
+        "http://127.0.0.1:8000",
+        "http://localhost:5173",      # Vite
+        "http://127.0.0.1:5173",
+    ]
+    
+    # === Application ===
+    APP_NAME: str = "Gestion Immobilisations"
+    DEBUG: bool = True
+
     @property
     def DATABASE_URL(self) -> str:
-        # Encode le mot de passe pour gérer les caractères spéciaux (@, :, /, etc.)
-        # @@@@ devient %40%40%40%40 dans l'URL
+        """
+        Construit l'URL de connexion PostgreSQL de manière sécurisée.
+        Encode le mot de passe pour gérer les caractères spéciaux.
+        """
         encoded_password = quote_plus(self.POSTGRES_PASSWORD)
         return (
             f"postgresql://{self.POSTGRES_USER}:{encoded_password}"
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
     
-    # === Sécurité JWT ===
-    SECRET_KEY: str = "Ton_Code_Securite_3000"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    
-    # === CORS Configuration (NOUVEAU) ===
-    BACKEND_CORS_ORIGINS: List[str] = [
-        "http://localhost:3000",      # Frontend React/Vue par défaut
-        "http://localhost:8000",      # Backend lui-même
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:8000",
-        # Ajoutez d'autres origines si nécessaire
-        # "http://votre-domaine.com",
-    ]
-    
-    # === Application ===
-    APP_NAME: str = "Gestion Immobilisations"
-    DEBUG: bool = True
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    # Configuration Pydantic pour charger le fichier .env
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore"  # Ignore les variables non définies dans la classe
+    )
 
-@lru_cache()
-def get_settings() -> Settings:
-    return Settings()
-
-settings = get_settings()
+# Instance unique des paramètres (Singleton)
+settings = Settings()

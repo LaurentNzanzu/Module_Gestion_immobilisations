@@ -50,3 +50,9 @@ coverage/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# === VIRTUALENV ===
+venv/
+ENV/
+env/
+.venv/

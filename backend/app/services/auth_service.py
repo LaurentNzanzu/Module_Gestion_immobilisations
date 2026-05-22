@@ -102,11 +102,11 @@ class AuthService:
         
         # Journaliser la connexion dans l'audit
         audit_service.log_action(
-            db=db,
+            #db=db,
             user_id=user.id,
             table_name="utilisateurs",
             record_id=user.id,
-            action=ActionAuditEnum.LOGIN,
+            action=ActionAuditEnum.LOGIN.value,
             anciennes_valeurs={"last_login": str(old_login) if old_login else None},
             nouvelles_valeurs={"last_login": str(user.last_login)}
         )

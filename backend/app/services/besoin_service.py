@@ -1,12 +1,19 @@
 from sqlalchemy.orm import Session, joinedload
 from typing import Optional, List
 from datetime import datetime
+
+# Imports existants
 from ..models.besoin import Besoin, StatutBesoin
 from ..models.ligne_besoin import LigneBesoin
 from ..models.piece_rechange import PieceRechange
 from ..models.panne import Panne, StatutPanne
-from ..models.validation import Validation, OrdreValidation, DecisionValidation
 from ..schemas.besoin import BesoinCreate, BesoinUpdate
+
+# ✅ NOUVEAU : Imports pour les notifications
+from ..services.notification_service import NotificationService
+from ..models.notification import TypeNotificationEnum
+from ..models.utilisateur import Utilisateur
+from ..models.role import Role
 
 class BesoinService:
     def __init__(self, db: Session):
@@ -55,7 +62,7 @@ class BesoinService:
         besoin.montant_total = total
         self.db.commit()
         
-        # ✅ CORRECTION : Charger les relations avec joinedload avant de retourner
+        # ✅ NOUVEAU : Charger les relations pour la réponse
         besoin = self.db.query(Besoin).options(
             joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
         ).filter(Besoin.id_besoin == besoin.id_besoin).first()
@@ -64,7 +71,23 @@ class BesoinService:
         panne.statut = StatutPanne.EN_VALIDATION
         panne.cout_total_reparation = total
         self.db.commit()
-        
+
+        # ✅ NOTIFICATION : Alerter le DG qu'un besoin est soumis
+        try:
+            # Récupérer l'utilisateur avec le rôle DG
+            dg_user = self.db.query(Utilisateur).join(Role).filter(Role.nom == "DG").first()
+            if dg_user:
+                NotificationService(self.db).envoyer_notification(
+                    id_destinataire=dg_user.id,
+                    type_notif=TypeNotificationEnum.BESOIN_CREE,
+                    titre="Nouvelle demande de besoin",
+                    contenu=f"Le technicien a soumis la demande {besoin.numero_demande}.",
+                    lien=f"/validations/{besoin.id_besoin}"
+                )
+        except Exception as e:
+            # Ne pas bloquer la création si l'email/notification échoue
+            print(f"Erreur envoi notification DG: {e}")
+
         return besoin
 
     def get_besoin(self, id_besoin: int) -> Optional[Besoin]:
@@ -105,6 +128,7 @@ class BesoinService:
             raise ValueError(f"Ce besoin n'est pas en attente de validation par {ordre}")
         
         # Créer l'enregistrement de validation
+        from ..models.validation import Validation
         validation = Validation(
             id_besoin=id_besoin,
             id_validateur=id_validateur,
@@ -148,7 +172,8 @@ class BesoinService:
         
         update_data = data.model_dump(exclude_unset=True)
         for field, value in update_data.items():
-            setattr(besoin, field, value)
+            if hasattr(besoin, field):
+                setattr(besoin, field, value)
         
         self.db.commit()
         
