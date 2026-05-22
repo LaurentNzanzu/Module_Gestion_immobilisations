@@ -27,6 +27,10 @@ from app.api.endpoints import (
     regles_amortissement,
     mouvements,
     notifications,
+    dashboard,
+    audit,
+    rapports
+
 
 )
 
@@ -82,6 +86,10 @@ app.include_router(ecritures_comptables.router, prefix=API_V1_PREFIX)
 app.include_router(regles_amortissement.router, prefix=API_V1_PREFIX)
 app.include_router(mouvements.router, prefix=API_V1_PREFIX)
 app.include_router(notifications.router, prefix=API_V1_PREFIX)
+app.include_router(dashboard.router, prefix=API_V1_PREFIX)
+app.include_router(audit.router, prefix=API_V1_PREFIX)
+app.include_router(rapports.router, prefix=API_V1_PREFIX)
+
 @app.get("/", tags=["Root"])
 def read_root():
     return {

@@ -1,14 +1,16 @@
 // frontend/src/App.jsx
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+
+// Context Providers
 import { AuthProvider } from './context/AuthContext';
+// ❌ DashboardProvider supprimé - non utilisé
 
 // Layouts et pages
 import LoginPage from './pages/LoginPage';
 import Layout from './layouts/Layout';
 import ForgotPassword from './components/auth/ForgotPassword';
 import ResetPassword from './components/auth/ResetPassword';
-import Dashboard from './pages/Dashboard';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -49,20 +51,34 @@ import TableauAmortissement from './components/amortissements/TableauAmortisseme
 import EcrituresComptables from './components/amortissements/EcrituresComptables';
 import GestionReglesAmortissement from './components/amortissements/GestionReglesAmortissement';
 import FicheAmortissement from './components/amortissements/FicheAmortissement';
-//phase 8 - Rapports & Statistiques
+
+// Phase 8 - Mouvements
 import FicheMouvement from './components/mouvements/FicheMouvement';
 import HistoriqueMouvements from './components/mouvements/HistoriqueMouvements';
 import ListeMouvements from './components/mouvements/ListeMouvements';
 import NouveauMouvement from './components/mouvements/NouveauMouvement';
-// phase 9 - Notifications
+
+// Phase 9 - Notifications
 import Notifications from './components/notifications/NotificationBell';
 
+// Phase 10 - Dashboard
+import Dashboard from './components/dashboard/Dashboard';
+
+//phase 11 - Journal d'audit
+import JournalAudit from './components/audit/JournalAudit';
+import GestionUtilisateurs from './components/utilisateurs/GestionUtilisateurs';
+
+//phase 12 - rapports et statistiques
+import ExportRapport from './components/rapports/ExportRapport';
+import RapportsFinanciers from './components/rapports/RapportsFinanciers';
+import RapportsTechniques from './components/rapports/RapportsTechniques';
 
 
 function App() {
   return (
     <Router>
       <AuthProvider>
+        {/* ❌ DashboardProvider supprimé */}
         <Routes>
           {/* Routes publiques */}
           <Route path="/login" element={<LoginPage />} />
@@ -73,15 +89,17 @@ function App() {
           {/* Routes protégées */}
           <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
+
+            {/* PHASE 10: DASHBOARD */}
             <Route path="dashboard" element={<Dashboard />} />
 
-            {/* === PHASE 2: BIENS === */}
+            {/* PHASE 2: BIENS */}
             <Route path="biens" element={<ListeBiens />} />
             <Route path="biens/nouveau" element={<NouveauBien />} />
             <Route path="biens/:id" element={<FicheBien />} />
             <Route path="biens/:id/edit" element={<EditBien />} />
 
-            {/* === PHASE 4: PANNES & BESOINS === */}
+            {/* PHASE 4: PANNES & BESOINS */}
             <Route path="pannes" element={<ListePannes />} />
             <Route path="pannes/declarer" element={<DeclarationPanne />} />
             <Route path="pannes/mes-pannes" element={<MesPannes />} />
@@ -91,12 +109,12 @@ function App() {
             <Route path="besoins/nouveau" element={<NouveauBesoin />} />
             <Route path="besoins/:id" element={<FicheBesoin />} />
 
-            {/* === PHASE 4: PIÈCES === */}
+            {/* PHASE 4: PIÈCES */}
             <Route path="pieces" element={<GestionPieces />} />
             <Route path="pieces/catalogue" element={<ListePieces />} />
             <Route path="pieces/stock" element={<GestionStockPieces />} />
 
-            {/* === PHASE 5: MAINTENANCES === */}
+            {/* PHASE 5: MAINTENANCES */}
             <Route path="maintenances" element={<PlanningMaintenance />} />
             <Route path="maintenances/planning" element={<PlanningMaintenance />} />
             <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
@@ -107,12 +125,12 @@ function App() {
             <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
             <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
 
-            {/* === PHASE 6: VALIDATIONS === */}
+            {/* PHASE 6: VALIDATIONS */}
             <Route path="validations" element={<ValidationsEnAttente />} />
             <Route path="validations/:id" element={<FicheValidation />} />
             <Route path="validations/historique" element={<HistoriqueValidations />} />
 
-            {/* === PHASE 7: AMORTISSEMENTS & COMPTABILITÉ === */}
+            {/* PHASE 7: AMORTISSEMENTS */}
             <Route path="amortissements" element={<ListeAmortissements />} />
             <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
             <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
@@ -120,13 +138,24 @@ function App() {
             <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
             <Route path="amortissements/fiche/:id" element={<FicheAmortissement />} />
 
-            {/* === PHASE 8: RAPPORTS & STATISTIQUES === */}
+            {/* PHASE 8: MOUVEMENTS */}
             <Route path="mouvements/:id" element={<FicheMouvement />} />
             <Route path="mouvements/historique" element={<HistoriqueMouvements />} />
             <Route path="mouvements/liste" element={<ListeMouvements />} />
             <Route path="mouvements/nouveau" element={<NouveauMouvement />} />
-            {/* === PHASE 9: NOTIFICATIONS === */}
+            
+            {/* PHASE 9: NOTIFICATIONS */}
             <Route path="notifications" element={<Notifications />} />
+
+            {/* PHASE 11: JOURNAL D'AUDIT */}
+            <Route path="journal-audit" element={<JournalAudit />} />
+            {/* GESTION UTILISATEURS */}
+            <Route path="utilisateurs" element={<GestionUtilisateurs />} />
+
+            {/* PHASE 12: RAPPORTS & STATISTIQUES */}
+            <Route path="rapports" element={<ExportRapport />} />
+            <Route path="rapports/financiers" element={<RapportsFinanciers />} />
+            <Route path="rapports/techniques" element={<RapportsTechniques />} />
           </Route>
 
           {/* 404 */}

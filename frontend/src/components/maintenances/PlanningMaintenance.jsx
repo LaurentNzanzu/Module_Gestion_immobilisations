@@ -161,7 +161,7 @@ const PlanningMaintenance = () => {
                         Planifiez et suivez les interventions sur vos équipements
                     </p>
                 </div>
-                {user?.role?.nom === 'TECHNICIEN' && (
+                {user?.roles?.includes('TECHNICIEN') && (
                     <button
                         onClick={handleOpenForm}
                         className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600"

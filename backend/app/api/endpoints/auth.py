@@ -24,6 +24,7 @@ router = APIRouter(prefix="/auth", tags=["Authentification"])
 
 reset_tokens = {}
 
+
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
 def login(
     request: Request,
@@ -31,7 +32,8 @@ def login(
     mot_de_passe: str,
     db: Session = Depends(get_db)
 ) -> Any:
-    audit_service = AuditService()
+    # ✅ CORRECTION : Passer db à AuditService
+    audit_service = AuditService(db)
     user = AuthService.authenticate_user(db, email, mot_de_passe)
 
     if not user:
@@ -69,6 +71,7 @@ def login(
         user=user_response
     )
 
+
 @router.post("/refresh", response_model=Token)
 def refresh_token(
     refresh_token: str,
@@ -102,13 +105,22 @@ def refresh_token(
             detail="Refresh token invalide ou expiré"
         )
 
+
 @router.post("/logout", response_model=LogoutResponse, status_code=status.HTTP_200_OK)
 def logout(
     current_user: Utilisateur = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> Any:
+    # ✅ Optionnel : Loguer la déconnexion
+    audit_service = AuditService(db)
+    audit_service.log_action(
+        db=db, user_id=current_user.id, table_name="utilisateurs",
+        record_id=current_user.id, action="LOGOUT",
+        anciennes_valeurs=None, nouvelles_valeurs=None
+    )
     logger.info(f"Déconnexion : {current_user.email}")
     return LogoutResponse(message="Déconnexion réussie")
+
 
 @router.get("/me", response_model=UserAuthResponse)
 def get_current_user_info(
@@ -123,6 +135,7 @@ def get_current_user_info(
         est_actif=current_user.est_actif, last_login=current_user.last_login
     )
 
+
 @router.put("/me/password", response_model=dict)
 def change_password(
     request: ChangePasswordRequest,
@@ -136,7 +149,8 @@ def change_password(
     current_user.mot_de_passe = get_password_hash(request.nouveau_mot_de_passe)
     db.commit()
     
-    audit_service = AuditService()
+    # ✅ CORRECTION : Passer db à AuditService
+    audit_service = AuditService(db)
     audit_service.log_action(
         db=db, user_id=current_user.id, table_name="utilisateurs",
         record_id=current_user.id, action="PASSWORD_CHANGED",
@@ -145,6 +159,7 @@ def change_password(
     
     logger.info(f"Mot de passe changé pour l'utilisateur {current_user.email}")
     return {"message": "Mot de passe mis à jour avec succès"}
+
 
 @router.post("/forgot-password", response_model=PasswordResetResponse)
 async def forgot_password(
@@ -163,13 +178,17 @@ async def forgot_password(
     }
 
     reset_link = f"http://localhost:3000/reset-password?token={token}"
-    AuditService().log_action(
+    
+    # ✅ CORRECTION : Passer db à AuditService
+    audit_service = AuditService(db)
+    audit_service.log_action(
         db=db, user_id=user.id, table_name="utilisateurs", record_id=user.id,
         action="PASSWORD_RESET_REQUESTED", anciennes_valeurs=None,
         nouvelles_valeurs={"email": user.email}
     )
     logger.info(f"Token de réinitialisation généré pour: {user.email}")
     return PasswordResetResponse(message="Si un compte correspond, un lien a été envoyé.", token=reset_link)
+
 
 @router.post("/reset-password", response_model=PasswordResetResponse)
 async def reset_password(
@@ -191,12 +210,15 @@ async def reset_password(
     db.commit()
     del reset_tokens[request.token]
     
-    AuditService().log_action(
+    # ✅ CORRECTION : Passer db à AuditService
+    audit_service = AuditService(db)
+    audit_service.log_action(
         db=db, user_id=user.id, table_name="utilisateurs", record_id=user.id,
         action="PASSWORD_RESET_COMPLETED", anciennes_valeurs=None, nouvelles_valeurs=None
     )
     logger.info(f"Mot de passe réinitialisé pour: {user.email}")
     return PasswordResetResponse(message="Mot de passe réinitialisé avec succès")
+
 
 @router.get("/verify-token/{token}")
 async def verify_token(token: str):

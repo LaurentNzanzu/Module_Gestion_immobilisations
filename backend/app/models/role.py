@@ -1,8 +1,5 @@
 # backend/app/models/role.py
 # -*- coding: utf-8 -*-
-"""
-Modèle représentant un rôle utilisateur dans le système RBAC
-"""
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -13,9 +10,6 @@ logger = logging.getLogger(__name__)
 
 
 class Role(Base):
-    """
-    Modèle représentant un rôle utilisateur (ADMIN, DG, COMPTABLE, TECHNICIEN, CAISSE)
-    """
     __tablename__ = "roles"
 
     id_role = Column(Integer, primary_key=True, index=True, autoincrement=True)
@@ -26,28 +20,21 @@ class Role(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
-    # ✅ Relations CORRIGÉES - Utiliser des chaînes pour les références
     permissions = relationship(
-        "Permission",  # ✅ Chaîne, pas un import direct
-        secondary="role_permissions",  # ✅ Nom de la table
+        "Permission",
+        secondary="role_permissions",
         back_populates="roles",
         lazy="selectin"
     )
     
     utilisateurs = relationship(
-        "Utilisateur",  # ✅ Chaîne
+        "Utilisateur",
         back_populates="role",
         foreign_keys="Utilisateur.role_id",
         lazy="selectin"
     )
     
-    # ✅ CORRECTION CRITIQUE - Utiliser une chaîne avec lazy='select'
-    dashboard_widgets = relationship(
-        "DashboardWidget",  # ✅ Chaîne, pas un import direct
-        back_populates="role",
-        cascade="all, delete-orphan",
-        lazy="select"  # ✅ select au lieu de selectin pour éviter les problèmes
-    )
+    
 
     def __repr__(self):
         return f"<Role(id_role={self.id_role}, nom='{self.nom}', actif={self.actif})>"

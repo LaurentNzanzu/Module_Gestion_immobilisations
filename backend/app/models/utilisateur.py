@@ -41,6 +41,8 @@ class Utilisateur(Base):
 
     # === Relations ===
     role = relationship("Role", back_populates="utilisateurs")
+    # Dans backend/app/models/utilisateur.py, ajouter :
+    #audit_logs = relationship("AuditLog", back_populates="utilisateur", lazy="select")
     
     # Relation vers JournalAudit (avec lazy loading pour éviter les erreurs d'initialisation)
     audit_logs = relationship(

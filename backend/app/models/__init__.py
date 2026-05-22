@@ -6,7 +6,7 @@ from .bien import Bien, EtatBien
 from .vehicule import Vehicule
 from .machine import Machine
 from .ordinateur import Ordinateur
-from .dashboard_widget import DashboardWidget
+#from .dashboard_widget import DashboardWidget
 from .composant import Composant
 from .panne import Panne, PrioritePanne, StatutPanne, TypePanne
 from .piece_rechange import PieceRechange
@@ -19,7 +19,7 @@ from .ecriture_comptable import EcritureComptable, TypeOperationEnum, StatutEcri
 from .regles_amortissement import RegleAmortissement, RegleHistorique
 from .mouvement_bien import MouvementBien, TypeMouvementEnum
 from .notification import Notification
-
+from .audit_log import AuditLog
 
 __all__ = [
     # Gestion des utilisateurs et permissions
@@ -69,6 +69,7 @@ __all__ = [
     "TypeMouvementEnum",
     # notifications
     "Notification",
-
-
+    # audit
+    "AuditLog"
+   
 ]
