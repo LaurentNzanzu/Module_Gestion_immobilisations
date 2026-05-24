@@ -38,17 +38,27 @@ const GestionUtilisateurs = () => {
         }
     };
 
-    const fetchRoles = async () => {
+   const fetchRoles = async () => {
         try {
-            const data = await rolesService.getRoles();  // ✅ Utiliser getRoles()
-            setRoles(data);
+            const data = await rolesService.getRoles();
+            // ✅ Force roles à être un tableau
+            setRoles(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Erreur chargement rôles:', err);
+            setRoles([]); // ← Évite l'erreur en cas d'échec
         }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        
+        // ✅ Validation des données avant envoi
+        if (!formData.role_id) {
+            setError('Veuillez sélectionner un rôle');
+            setTimeout(() => setError(null), 3000);
+            return;
+        }
+        
         try {
             if (editingUser) {
                 await utilisateursService.update(editingUser.id, formData);
@@ -63,11 +73,23 @@ const GestionUtilisateurs = () => {
             fetchUtilisateurs();
             setTimeout(() => setSuccess(null), 3000);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Erreur lors de l\'enregistrement');
-            setTimeout(() => setError(null), 3000);
+            // ✅ Extraction correcte du message d'erreur
+            let errorMessage = 'Erreur lors de l\'enregistrement';
+            
+            if (err.response?.data?.detail) {
+                if (Array.isArray(err.response.data.detail)) {
+                    errorMessage = err.response.data.detail.map(e => e.msg || e.message).join(', ');
+                } else if (typeof err.response.data.detail === 'string') {
+                    errorMessage = err.response.data.detail;
+                }
+            } else if (err.message) {
+                errorMessage = err.message;
+            }
+            
+            setError(errorMessage);
+            setTimeout(() => setError(null), 5000);
         }
     };
-
     const handleToggleActif = async (id, actif) => {
         try {
             await utilisateursService.toggleActif(id, !actif);

@@ -38,7 +38,7 @@ def login(
 
     if not user:
         audit_service.log_action(
-            db=db, user_id=None, table_name="utilisateurs", record_id=None,
+             user_id=None, table_name="utilisateurs", record_id=None,
             action="LOGIN_FAILED", anciennes_valeurs=None,
             nouvelles_valeurs={"email_tente": email, "ip": request.client.host}
         )
@@ -114,7 +114,7 @@ def logout(
     # ✅ Optionnel : Loguer la déconnexion
     audit_service = AuditService(db)
     audit_service.log_action(
-        db=db, user_id=current_user.id, table_name="utilisateurs",
+        user_id=current_user.id, table_name="utilisateurs",
         record_id=current_user.id, action="LOGOUT",
         anciennes_valeurs=None, nouvelles_valeurs=None
     )
@@ -152,7 +152,7 @@ def change_password(
     # ✅ CORRECTION : Passer db à AuditService
     audit_service = AuditService(db)
     audit_service.log_action(
-        db=db, user_id=current_user.id, table_name="utilisateurs",
+     user_id=current_user.id, table_name="utilisateurs",
         record_id=current_user.id, action="PASSWORD_CHANGED",
         anciennes_valeurs=None, nouvelles_valeurs={"mot_de_passe": "****"}
     )
@@ -182,7 +182,7 @@ async def forgot_password(
     # ✅ CORRECTION : Passer db à AuditService
     audit_service = AuditService(db)
     audit_service.log_action(
-        db=db, user_id=user.id, table_name="utilisateurs", record_id=user.id,
+         user_id=user.id, table_name="utilisateurs", record_id=user.id,
         action="PASSWORD_RESET_REQUESTED", anciennes_valeurs=None,
         nouvelles_valeurs={"email": user.email}
     )
@@ -213,7 +213,7 @@ async def reset_password(
     # ✅ CORRECTION : Passer db à AuditService
     audit_service = AuditService(db)
     audit_service.log_action(
-        db=db, user_id=user.id, table_name="utilisateurs", record_id=user.id,
+         user_id=user.id, table_name="utilisateurs", record_id=user.id,
         action="PASSWORD_RESET_COMPLETED", anciennes_valeurs=None, nouvelles_valeurs=None
     )
     logger.info(f"Mot de passe réinitialisé pour: {user.email}")

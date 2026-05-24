@@ -23,16 +23,11 @@ const Sidebar = () => {
 
     useEffect(() => {
         const handleResize = () => {
-            if (window.innerWidth >= 1024) {
-                setIsOpen(true);
-            } else {
-                setIsOpen(false);
-            }
+            setIsOpen(window.innerWidth >= 1024);
         };
         const handleToggle = () => setIsOpen(prev => !prev);
         window.addEventListener('resize', handleResize);
         window.addEventListener('toggle-sidebar', handleToggle);
-
         return () => {
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('toggle-sidebar', handleToggle);
@@ -89,23 +84,27 @@ const Sidebar = () => {
                 { title: 'Historique', path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
             ]
         },
-        // ✅ MENU AMORTISSEMENTS AJOUTÉ POUR LE COMPTABLE
-        { 
-            title: 'Amortissements',  
-            icon: ChartBarIcon, 
+        {
+            title: 'Amortissements',
+            icon: ChartBarIcon,
             roles: ['ADMIN', 'COMPTABLE'],
             children: [
                 { title: 'Historique', path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
                 { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE', 'ADMIN'] },
                 { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
-                { 
-                title: 'Configuration des règles', 
-                path: '/amortissements/regles', 
-                roles: ['COMPTABLE']  
-                },
+                { title: 'Configuration des règles', path: '/amortissements/regles', roles: ['COMPTABLE'] },
             ]
         },
-        { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+        {
+            title: 'Rapports',
+            icon: DocumentTextIcon,
+            roles: ['ADMIN', 'DG', 'COMPTABLE'],
+            children: [
+                { title: 'Rapport financier', path: '/rapports/financiers', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: 'Rapport technique', path: '/rapports/techniques', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
+                { title: 'Amortissements', path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
+            ]
+        },
         { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
         { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
     ];
