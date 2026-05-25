@@ -27,23 +27,48 @@ const ResetPassword = () => {
     verify()
   }, [token])
 
-  const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault()
-    if (password !== confirmPassword) { setError('Les mots de passe ne correspondent pas'); return }
-    if (password.length < 6) { setError('Minimum 6 caractères requis'); return }
+    
+    // ✅ Validation alignée avec le backend
+    if (password !== confirmPassword) { 
+        setError('Les mots de passe ne correspondent pas')
+        return 
+    }
+    if (password.length < 8) { 
+        setError('Minimum 8 caractères requis')
+        return 
+    }
+    if (!/[A-Z]/.test(password)) {
+        setError('Doit contenir au moins une majuscule')
+        return
+    }
+    if (!/[a-z]/.test(password)) {
+        setError('Doit contenir au moins une minuscule')
+        return
+    }
+    if (!/[0-9]/.test(password)) {
+        setError('Doit contenir au moins un chiffre')
+        return
+    }
 
     setLoading(true)
     setError('')
     try {
-      await api.post('/auth/reset-password', { token, nouveau_mot_de_passe: password })
-      setSuccess(true)
-      setTimeout(() => navigate('/login', { state: { message: 'Mot de passe mis à jour' } }), 3000)
+        const response = await api.post('/auth/reset-password', { 
+            token, 
+            nouveau_mot_de_passe: password 
+        })
+        console.log('Réponse:', response.data)
+        setSuccess(true)
+        setTimeout(() => navigate('/login', { state: { message: 'Mot de passe mis à jour' } }), 3000)
     } catch (err) {
-      setError(err.response?.data?.detail || 'Erreur lors de la réinitialisation')
+        console.error('Erreur détaillée:', err.response?.data)
+        setError(err.response?.data?.detail || 'Erreur lors de la réinitialisation')
     } finally {
-      setLoading(false)
+        setLoading(false)
     }
-  }
+}
 
   if (validToken === false) {
     return (
