@@ -81,12 +81,14 @@ class ResetPasswordRequest(BaseModel):
     @field_validator('nouveau_mot_de_passe')
     @classmethod
     def password_strength(cls, v: str) -> str:
-        if len(v) < 6:
-            raise ValueError("Minimum 6 caractères")
-        if not re.search(r'[A-Za-z]', v):
-            raise ValueError("Doit contenir une lettre")
+        if len(v) < 8:  # ← Passer à 8 caractères comme change_password
+            raise ValueError("Le mot de passe doit contenir au moins 8 caractères")
+        if not re.search(r'[A-Z]', v):
+            raise ValueError("Le mot de passe doit contenir au moins une majuscule")
+        if not re.search(r'[a-z]', v):
+            raise ValueError("Le mot de passe doit contenir au moins une minuscule")
         if not re.search(r'\d', v):
-            raise ValueError("Doit contenir un chiffre")
+            raise ValueError("Le mot de passe doit contenir au moins un chiffre")
         return v
 
 class PasswordResetResponse(BaseModel):

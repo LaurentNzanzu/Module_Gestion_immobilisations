@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
+# backend/app/models/composant.py
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from ..core.database import Base
@@ -12,6 +13,7 @@ class Composant(Base):
     valeur = Column(Float, nullable=False)
     duree_vie_ans = Column(Integer, nullable=False)
     date_remplacement = Column(DateTime, nullable=True)
+    date_mise_en_service = Column(DateTime, nullable=True)  
     date_creation = Column(DateTime, default=datetime.utcnow)
 
     # Relation avec le bien parent

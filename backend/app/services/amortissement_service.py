@@ -112,14 +112,26 @@ class AmortissementService:
         composants = self.db.query(Composant).filter(Composant.id_bien == id_bien).all()
         if not composants:
             return {"composants": [], "annuite_totale_comptable": 0.0, "annuite_fiscale_globale": 0.0}
+        
+        # Récupérer la date d'acquisition du bien
+        bien = self.db.query(Bien).filter(Bien.id_bien == id_bien).first()
+        date_acquisition = bien.date_acquisition if bien else datetime.now()
+        
+        #convertir date
+        if isinstance(date_acquisition, date) and not isinstance(date_acquisition, datetime):
+             date_acquisition = datetime.combine(date_acquisition, datetime.min.time())
+    
+        
         annuite_totale = 0.0
         details = []
         for comp in composants:
             base_comp = comp.valeur
+            # ✅ Correction : utiliser la date du bien ou datetime.now()
+            date_reference = date_acquisition or datetime.now()
             annuite_comp = self.calculer_annuite_lineaire_rdc(
                 base_comp, 
                 100 / comp.duree_vie_ans,
-                comp.date_mise_en_service or datetime.now(),
+                date_reference,
                 exercice
             )
             annuite_totale += annuite_comp
@@ -130,18 +142,19 @@ class AmortissementService:
                 "duree_vie": comp.duree_vie_ans,
                 "annuite": annuite_comp
             })
+        
         annuite_fiscale = self.calculer_annuite_lineaire_rdc(
             base_fiscale or self.get_base_fiscale(id_bien),
             self.get_taux_fiscal_from_regle(self.get_categorie_bien(id_bien)),
             datetime.now(),
             exercice
         ) if base_fiscale else 0.0
+        
         return {
             "composants": details,
             "annuite_totale_comptable": annuite_totale,
             "annuite_fiscale_globale": annuite_fiscale
         }
-
     def get_categorie_bien(self, id_bien: int) -> str:
         bien = self.db.query(Bien).filter(Bien.id_bien == id_bien).first()
         if bien:
