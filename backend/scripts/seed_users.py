@@ -104,49 +104,58 @@ def seed_all_users():
     utilisateurs_test = [
         # ADMIN - ⚠️ IDENTIFIANTS MODIFIÉS
         {
-            "email": "admin@it.com",              # ← MODIFIÉ
-            "mot_de_passe": "admin123",           # ← MODIFIÉ (sans majuscule/! pour simplifier)
+            "email": "laurentnzanzu@gmail.com",              # ← MODIFIÉ
+            "mot_de_passe": "Password12",           # ← MODIFIÉ (sans majuscule/! pour simplifier)
             "nom": "Administrateur",
-            "prenom": "Système",
+            "prenom": "laurent nkl",
             "role_nom": "ADMIN",
             "telephone": "+243 800 000 001"       # ← MODIFIÉ: +243 (RDC)
         },
         # DG
         {
-            "email": "dg@it.com",
-            "mot_de_passe": "dg123",
+            "email": "sandramunyaneza@gmail.com",
+            "mot_de_passe": "Password1",
             "nom": "Directeur",
             "post_nom": "Général",
-            "prenom": "Jean",
+            "prenom": "Sandra munyaneza",
             "role_nom": "DG",
             "telephone": "+243 800 000 002"
         },
         # COMPTABLE
         {
-            "email": "comptable@it.com",
-            "mot_de_passe": "compta123",
+            "email": "fatykambasu@gmail.com",
+            "mot_de_passe": "Password1",
             "nom": "Comptable",
-            "prenom": "Marie",
+            "prenom": "Faty kambasu",
             "role_nom": "COMPTABLE",
             "telephone": "+243 800 000 003"
         },
         # TECHNICIEN
         {
-            "email": "technicien@it.com",
-            "mot_de_passe": "tech123",
+            "email": "obedimugisha@gmail.com",
+            "mot_de_passe": "Password12",
             "nom": "Technicien",
-            "prenom": "Paul",
+            "prenom": "Obedi Mugisha",
             "role_nom": "TECHNICIEN",
             "telephone": "+243 800 000 004"
         },
         # CAISSE
         {
-            "email": "caisse@it.com",
+            "email": "caisse@gmail.com",
             "mot_de_passe": "caisse123",
             "nom": "Responsable",
             "prenom": "Caisse",
             "role_nom": "CAISSE",
             "telephone": "+243 800 000 005"
+        },
+         # ✅ NOUVEAU : MAGASINIER
+        {
+            "email": "christellekambasu@gmail.com",
+            "mot_de_passe": "Password1",
+            "nom": "Magasinier",
+            "prenom": "Christelle Kambasu",
+            "role_nom": "MAGASINIER",
+            "telephone": "+243 800 000 006"  # ✅ Numéro unique
         }
     ]
     

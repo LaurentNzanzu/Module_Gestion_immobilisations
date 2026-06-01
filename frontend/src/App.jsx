@@ -66,6 +66,8 @@ import Dashboard from './components/dashboard/Dashboard';
 
 //phase 11 - Journal d'audit
 import JournalAudit from './components/audit/JournalAudit';
+import FicheAudit from './components/audit/FICHEaudit';
+import HistoriqueModifications from './components/audit/HistoriqueModifications';
 import GestionUtilisateurs from './components/utilisateurs/GestionUtilisateurs';
 
 //phase 12 - rapports et statistiques
@@ -149,6 +151,10 @@ function App() {
 
             {/* PHASE 11: JOURNAL D'AUDIT */}
             <Route path="journal-audit" element={<JournalAudit />} />
+            <Route path="audit/FicheAudit" element={<JournalAudit />} />
+            <Route path="audit/historique" element={<JournalAudit />} />
+
+            
             {/* GESTION UTILISATEURS */}
             <Route path="utilisateurs" element={<GestionUtilisateurs />} />
 

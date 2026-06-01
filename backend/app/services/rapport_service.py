@@ -281,7 +281,8 @@ class RapportService:
             Panne.type_panne,
             Panne.priorite,
             Panne.statut,
-            Panne.duree_resolution_jours,
+            Panne.date_debut,     
+            Panne.date_fin,  
             Panne.cout_total_reparation
         ).filter(
             Panne.date_declaration >= date_debut_dt,
@@ -296,7 +297,7 @@ class RapportService:
                 "type": p.type_panne.value if p.type_panne else "",
                 "priorite": p.priorite.value if p.priorite else "",
                 "statut": p.statut.value if p.statut else "",
-                "duree_resolution": p.duree_resolution_jours or 0,
+                "duree_resolution": (p.date_fin - p.date_debut).days if p.date_debut and p.date_fin else 0,
                 "cout": float(p.cout_total_reparation) if p.cout_total_reparation else 0
             }
             for p in pannes_detail

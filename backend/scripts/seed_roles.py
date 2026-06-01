@@ -33,7 +33,8 @@ def seed_roles():
         {"nom": "DG", "description": "Directeur Général - Vision stratégique et validation des décisions"},
         {"nom": "COMPTABLE", "description": "Comptable - Gestion financière, amortissements et validations budgétaires"},
         {"nom": "TECHNICIEN", "description": "Technicien - Déclaration de pannes, interventions et maintenance"},
-        {"nom": "CAISSE", "description": "Responsable caisse - Validation finale des dépenses et paiements"}
+        {"nom": "CAISSE", "description": "Responsable caisse - Validation finale des dépenses et paiements"},
+        {"nom": "MAGASINIER", "description": "Magasinier - Gestion des pièces détachées, du stock et des commandes"}
     ]
     
     logger.info("🔄 Démarrage de l'initialisation des rôles...")

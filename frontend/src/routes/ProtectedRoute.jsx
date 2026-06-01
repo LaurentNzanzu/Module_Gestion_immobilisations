@@ -19,13 +19,11 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   }
 
   if (!authenticated) {
-    console.log('❌ Non authentifié - Redirection vers login');
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   // ✅ Si aucun rôle n'est requis, accès accordé
   if (!allowedRoles || allowedRoles.length === 0) {
-    console.log('✅ Accès accordé - Aucun rôle requis');
     return children;
   }
 
@@ -90,11 +88,9 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   });
   
   if (!hasAccess) {
-    console.log('❌ Accès refusé - Rôles insuffisants');
     return <Navigate to="/unauthorized" replace />;
   }
   
-  console.log('✅ Accès accordé - Rôles valides');
   return children;
 };
 
