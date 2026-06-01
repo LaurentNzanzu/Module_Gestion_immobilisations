@@ -117,12 +117,8 @@ const Sidebar = () => {
                 },
             ]
         },
-<<<<<<< Updated upstream
         { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
         { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
-=======
-        { title: 'Audit', path: '/journal-audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
->>>>>>> Stashed changes
         { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
     ];
 

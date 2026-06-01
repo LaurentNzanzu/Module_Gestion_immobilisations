@@ -155,7 +155,7 @@ def seed_all_users():
             "nom": "Magasinier",
             "prenom": "Christelle Kambasu",
             "role_nom": "MAGASINIER",
-            "telephone": "+243 800 000 006"  # ✅ Numéro unique
+            "telephone": "+243 800 000 006"  
         }
     ]
     
