@@ -50,8 +50,8 @@ const Sidebar = () => {
             roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'],
             children: [
                 { title: 'Tous les biens', path: '/biens' },
-                { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['ADMIN'] },
-                { title: 'Gestion des pièces', path: '/pieces', roles: ['ADMIN', 'COMPTABLE'] },
+                { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['COMPTABLE'] },
+                { title: 'Gestion des pièces', path: '/pieces', roles: ['COMPTABLE'] },
             ]
         },
         {
@@ -59,9 +59,21 @@ const Sidebar = () => {
             icon: ExclamationTriangleIcon,
             roles: ['ADMIN', 'TECHNICIEN', 'DG'],
             children: [
-                { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN', 'ADMIN'] },
-                { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN', 'ADMIN', 'DG'] },
-                { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG'] },
+                { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN'] },
+                { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN'] },
+                { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG','TECHNICIEN'] },
+            ]
+        },
+
+        {
+            title: 'Gestion des Pièces',
+            icon: TagIcon, 
+            roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'], 
+            children: [
+                { title: 'ADD pieces', path: '/pieces', roles: ['COMPTABLE', 'MAGASINIER'] },
+                { title: 'Catalogue des Pièces', path: '/pieces/catalogue', roles: ['COMPTABLE', 'MAGASINIER'] },
+                { title: 'Mouvements de Stock', path: '/pieces/stock', roles: ['MAGASINIER'] },
+                //{ title: 'Commandes de Pièces', path: '/pieces/commandes', roles: ['MAGASINIER'] },
             ]
         },
         {
@@ -69,10 +81,10 @@ const Sidebar = () => {
             icon: WrenchScrewdriverIcon,
             roles: ['ADMIN', 'TECHNICIEN'],
             children: [
-                { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN'] },
+                { title: 'Planning', path: '/maintenances/planning', roles: ['TECHNICIEN'] },
                 { title: 'Mes interventions', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
-                { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN'] },
-                { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN'] },
+                { title: 'À venir', path: '/maintenances/a-venir', roles: ['TECHNICIEN'] },
+                { title: 'En retard', path: '/maintenances/en-retard', roles: ['TECHNICIEN'] },
             ]
         },
         {
@@ -80,7 +92,7 @@ const Sidebar = () => {
             icon: CheckCircleIcon,
             roles: ['ADMIN', 'DG', 'COMPTABLE', 'CAISSE'],
             children: [
-                { title: 'En attente', path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE', 'ADMIN'] },
+                { title: 'En attente', path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE'] },
                 { title: 'Historique', path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
             ]
         },
@@ -90,7 +102,7 @@ const Sidebar = () => {
             roles: ['ADMIN', 'COMPTABLE'],
             children: [
                 { title: 'Historique', path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
-                { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE', 'ADMIN'] },
+                { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE'] },
                 { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
                 { title: 'Configuration des règles', path: '/amortissements/regles', roles: ['COMPTABLE'] },
             ]

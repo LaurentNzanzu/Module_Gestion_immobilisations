@@ -1,8 +1,3 @@
-# backend/app/services/mouvement_service.py
-# -*- coding: utf-8 -*-
-"""
-Service métier pour la gestion des mouvements de biens (Phase 8)
-"""
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import Optional, List, Dict

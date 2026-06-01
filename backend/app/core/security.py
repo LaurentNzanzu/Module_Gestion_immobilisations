@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Module de sécurité : hachage des mots de passe, gestion JWT et dépendances d'authentification
-"""
 from datetime import datetime, timedelta
 from typing import Optional, Union, Any
 from fastapi import Depends, HTTPException, status
