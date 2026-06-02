@@ -71,6 +71,10 @@ import GestionUtilisateurs from './components/utilisateurs/GestionUtilisateurs';
 import ExportRapport from './components/rapports/ExportRapport';
 import RapportsFinanciers from './components/rapports/RapportsFinanciers';
 import RapportsTechniques from './components/rapports/RapportsTechniques';
+//phase 13 ia 
+//import IADecisionWidget from './components/dashboard/widgets/IADecisionWidget';
+import AideDecision from './components/ia/AideDecision';
+import ScanPiece from './components/ia/ScanPiece';
 
 
 function App() {
@@ -155,6 +159,12 @@ function App() {
             <Route path="rapports" element={<ExportRapport />} />
             <Route path="rapports/financiers" element={<RapportsFinanciers />} />
             <Route path="rapports/techniques" element={<RapportsTechniques />} />
+            {/*phase 13 ia decision*/}
+            <Route path="ia/aide-decision" element={<AideDecision />} />
+            <Route path="ia/scan-piece" element={<ScanPiece />} />
+            
+
+
           </Route>
 
           {/* 404 */}

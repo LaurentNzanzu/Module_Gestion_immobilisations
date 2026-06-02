@@ -29,7 +29,9 @@ from app.api.endpoints import (
     notifications,
     dashboard,
     audit,
-    rapports
+    rapports,
+    ia_decision
+
 
 
 )
@@ -91,6 +93,9 @@ app.include_router(notifications.router, prefix=API_V1_PREFIX)
 app.include_router(dashboard.router, prefix=API_V1_PREFIX)
 app.include_router(audit.router, prefix=API_V1_PREFIX)
 app.include_router(rapports.router, prefix=API_V1_PREFIX)
+app.include_router(ia_decision.router, prefix=API_V1_PREFIX)
+
+
 
 @app.get("/", tags=["Root"])
 def read_root():

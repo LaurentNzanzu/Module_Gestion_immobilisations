@@ -1,213 +1,245 @@
-import React, { useEffect, useState } from 'react';
+// frontend/src/components/common/Sidebar.jsx
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import {
-    HomeIcon,
-    UserGroupIcon,
-    TagIcon,
-    ExclamationTriangleIcon,
-    WrenchScrewdriverIcon,
-    ChartBarIcon,
-    CheckCircleIcon,
-    DocumentTextIcon,
-    EyeIcon,
-    Cog6ToothIcon,
-    ChevronRightIcon,
+import { 
+  HomeIcon, 
+  UserGroupIcon, 
+  TagIcon, 
+  ExclamationTriangleIcon, 
+  WrenchScrewdriverIcon, 
+  ChartBarIcon, 
+  CheckCircleIcon, 
+  DocumentTextIcon, 
+  EyeIcon, 
+  Cog6ToothIcon,
+  ArrowPathIcon,
+  Squares2X2Icon,
+  LifebuoyIcon
 } from '@heroicons/react/24/outline';
 
 const Sidebar = () => {
-    const { user } = useAuth();
-    const location = useLocation();
-    const [isOpen, setIsOpen] = useState(window.innerWidth >= 1024);
-    const [openMenus, setOpenMenus] = useState({});
+  const location = useLocation();
+  const { user, hasRole } = useAuth();
+  const [openMenus, setOpenMenus] = useState({});
 
-    useEffect(() => {
-        const handleResize = () => {
-            setIsOpen(window.innerWidth >= 1024);
-        };
-        const handleToggle = () => setIsOpen(prev => !prev);
-        window.addEventListener('resize', handleResize);
-        window.addEventListener('toggle-sidebar', handleToggle);
-        return () => {
-            window.removeEventListener('resize', handleResize);
-            window.removeEventListener('toggle-sidebar', handleToggle);
-        };
-    }, []);
+  // Gestion de l'ouverture/fermeture des sous-menus
+  const toggleMenu = (menuName) => {
+    setOpenMenus(prev => ({
+      ...prev,
+      [menuName]: !prev[menuName]
+    }));
+  };
 
-    const hasRole = (roles) => {
-        if (!roles || roles.length === 0) return true;
-        if (!user?.roles) return false;
-        const userRoles = user.roles.map(r => r.toUpperCase());
-        return roles.some(role => userRoles.includes(role.toUpperCase()));
+  // Fermer les menus lors de la navigation
+  useEffect(() => {
+    const handleRouteChange = () => {
+      setOpenMenus({});
     };
 
-    const menuItems = [
-        { title: 'Tableau de bord', path: '/dashboard', icon: HomeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE'] },
-        { title: 'Utilisateurs', path: '/utilisateurs', icon: UserGroupIcon, roles: ['ADMIN'] },
-        {
-            title: 'Biens',
-            icon: TagIcon,
-            roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'],
-            children: [
-                { title: 'Tous les biens', path: '/biens' },
-                { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['ADMIN'] },
-                { title: 'Gestion des pièces', path: '/pieces', roles: ['ADMIN', 'COMPTABLE'] },
-            ]
-        },
-        {
-            title: 'Pannes',
-            icon: ExclamationTriangleIcon,
-            roles: ['ADMIN', 'TECHNICIEN', 'DG'],
-            children: [
-                { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN', 'ADMIN'] },
-                { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN', 'ADMIN', 'DG'] },
-                { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG'] },
-            ]
-        },
-        {
-            title: 'Maintenances',
-            icon: WrenchScrewdriverIcon,
-            roles: ['ADMIN', 'TECHNICIEN'],
-            children: [
-                { title: 'Planning', path: '/maintenances/planning', roles: ['ADMIN', 'TECHNICIEN'] },
-                { title: 'Mes interventions', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
-                { title: 'À venir', path: '/maintenances/a-venir', roles: ['ADMIN', 'TECHNICIEN'] },
-                { title: 'En retard', path: '/maintenances/en-retard', roles: ['ADMIN', 'TECHNICIEN'] },
-            ]
-        },
-        {
-            title: 'Validations',
-            icon: CheckCircleIcon,
-            roles: ['ADMIN', 'DG', 'COMPTABLE', 'CAISSE'],
-            children: [
-                { title: 'En attente', path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE', 'ADMIN'] },
-                { title: 'Historique', path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-            ]
-        },
-        {
-            title: 'Amortissements',
-            icon: ChartBarIcon,
-            roles: ['ADMIN', 'COMPTABLE'],
-            children: [
-                { title: 'Historique', path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
-                { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE', 'ADMIN'] },
-                { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
-                { title: 'Configuration des règles', path: '/amortissements/regles', roles: ['COMPTABLE'] },
-            ]
-        },
-        {
-            title: 'Rapports',
-            icon: DocumentTextIcon,
-            roles: ['ADMIN', 'DG', 'COMPTABLE'],
-            children: [
-                { title: 'Rapport financier', path: '/rapports/financiers', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-                { title: 'Rapport technique', path: '/rapports/techniques', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
-                { title: 'Amortissements', path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
-            ]
-        },
-        { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
-        { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
-    ];
+    handleRouteChange();
+  }, [location.pathname]);
 
-    const toggleMenu = (index) => {
-        setOpenMenus(prev => ({ ...prev, [index]: !prev[index] }));
-    };
+  // Vérifie si le chemin actuel correspond à l'item de menu
+  const isActive = (path) => {
+    return location.pathname === path;
+  };
 
-    const filteredItems = menuItems.filter(item => hasRole(item.roles));
+  // Vérifie si un sous-chemin est actif pour ouvrir le menu parent
+  const isSubmenuActive = (paths) => {
+    return paths.some(path => location.pathname.startsWith(path));
+  };
 
-    if (!isOpen) {
-        return (
-            <aside className="fixed left-0 top-16 bottom-0 w-16 bg-white border-r border-gray-200 z-20">
-                <nav className="py-4">
-                    {filteredItems.map((item, idx) => (
-                        item.path ? (
-                            <NavLink
-                                key={idx}
-                                to={item.path}
-                                className={({ isActive }) => `flex justify-center p-3 mx-2 rounded-lg transition-colors ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-600 hover:bg-gray-100'}`}
-                                title={item.title}
-                            >
-                                <item.icon className="w-5 h-5" />
-                            </NavLink>
-                        ) : (
-                            item.children && (
-                                <div key={idx} className="relative group">
-                                    <div className="flex justify-center p-3 mx-2 rounded-lg text-gray-600 cursor-pointer">
-                                        <item.icon className="w-5 h-5" />
-                                    </div>
-                                    <div className="absolute left-full top-0 ml-2 bg-white shadow-lg rounded-lg py-2 min-w-40 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-30">
-                                        {item.children.filter(child => hasRole(child.roles)).map((child, cidx) => (
-                                            <NavLink
-                                                key={cidx}
-                                                to={child.path}
-                                                className={({ isActive }) => `block px-4 py-2 text-sm ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-700 hover:bg-gray-50'}`}
-                                            >
-                                                {child.title}
-                                            </NavLink>
-                                        ))}
-                                    </div>
-                                </div>
-                            )
-                        )
-                    ))}
-                </nav>
-            </aside>
-        );
-    }
+  // Définition des items de menu
+  const menuItems = [
+    {
+      title: 'Tableau de bord',
+      path: '/dashboard',
+      icon: HomeIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE']
+    },
+    {
+      title: 'Utilisateurs',
+      path: '/utilisateurs',
+      icon: UserGroupIcon,
+      roles: ['ADMIN']
+    },
+    {
+      title: 'Biens',
+      icon: TagIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'],
+      children: [
+        { title: 'Tous les biens', path: '/biens', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
+        { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['ADMIN'] },
+        // Gestion des pièces déplacée ici, comme demandé précédemment
+        { title: 'Gestion des pièces', path: '/pieces', roles: ['ADMIN', 'COMPTABLE'] },
+      ]
+    },
+    {
+      title: 'Pannes',
+      icon: ExclamationTriangleIcon,
+      roles: ['ADMIN', 'TECHNICIEN', 'DG'],
+      children: [
+        { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN', 'ADMIN'] },
+        { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN', 'ADMIN', 'DG'] },
+        { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG'] },
+      ]
+    },
+    {
+      title: 'Maintenances',
+      path: '/maintenances',
+      icon: WrenchScrewdriverIcon,
+      roles: ['ADMIN', 'TECHNICIEN']
+    },
+    {
+      title: 'Amortissements',
+      path: '/amortissements',
+      icon: ChartBarIcon,
+      roles: ['ADMIN', 'COMPTABLE']
+    },
+    {
+      title: 'Validations',
+      path: '/validations',
+      icon: CheckCircleIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE']
+    },
+    {
+      title: 'Mouvements',
+      path: '/mouvements',
+      icon: ArrowPathIcon, // Icône pour les mouvements
+      roles: ['ADMIN', 'TECHNICIEN', 'COMPTABLE']
+    },
+    {
+      title: 'Rapports',
+      path: '/rapports',
+      icon: DocumentTextIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE']
+    },
+    {
+      title: 'Audit & Conformité',
+      icon: EyeIcon,
+      roles: ['ADMIN', 'DG'],
+      children: [
+        { title: 'Journal d\'Audit', path: '/audit/journal-audit', roles: ['ADMIN', 'DG'] },
+        { title: 'Historique des Modifications', path: '/audit/historique', roles: ['ADMIN', 'DG'] },
+      ]
+    },
+    // Nouveau groupe : Intelligence Artificielle (IA)
+    {
+      title: 'IA Décision',
+      icon: Squares2X2Icon, // Icône représentant l'IA ou l'analyse
+      roles: [ 'DG', 'COMPTABLE'],
+      children: [
+        {
+          title: 'Aide à la Décision',
+          path: '/ia/aide-decision',
+          roles: [ 'DG', 'COMPTABLE'],
+          // Remarque : La permission 'view_ia_decision' devra être gérée dans AuthContext si ce n'est pas déjà fait
+        },
+        {
+          title: 'Scanner une Pièce',
+          path: '/ia/scan-piece',
+          roles: ['TECHNICIEN', ],
+          // Remarque : La permission 'scan_piece' devra être gérée dans AuthContext si ce n'est pas déjà fait
+        }
+      ]
+    },
+    {
+      title: 'Support',
+      path: '/support',
+      icon: LifebuoyIcon,
+      roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE']
+    },
+    {
+      title: 'Paramètres',
+      path: '/parametres',
+      icon: Cog6ToothIcon,
+      roles: ['ADMIN']
+    },
+  ];
 
-    return (
-        <>
-            {window.innerWidth < 1024 && isOpen && (
-                <div className="fixed inset-0 bg-black/50 z-20" onClick={() => setIsOpen(false)} />
-            )}
-            <aside className={`fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-gray-200 overflow-y-auto z-20 transition-transform duration-300 ${!isOpen && window.innerWidth < 1024 ? '-translate-x-full' : 'translate-x-0'}`}>
-                <nav className="py-4">
-                    {filteredItems.map((item, idx) => {
-                        if (item.children) {
-                            const isOpenMenu = openMenus[idx];
-                            return (
-                                <div key={idx} className="mb-1">
-                                    <button
-                                        onClick={() => toggleMenu(idx)}
-                                        className="w-full flex items-center justify-between px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <item.icon className="w-5 h-5" />
-                                            <span className="text-sm font-medium">{item.title}</span>
-                                        </div>
-                                        <ChevronRightIcon className={`w-4 h-4 transition-transform ${isOpenMenu ? 'rotate-90' : ''}`} />
-                                    </button>
-                                    {isOpenMenu && (
-                                        <div className="ml-9 mt-1 space-y-1">
-                                            {item.children.filter(child => hasRole(child.roles)).map((child, cidx) => (
-                                                <NavLink
-                                                    key={cidx}
-                                                    to={child.path}
-                                                    className={({ isActive }) => `block px-4 py-2 text-sm rounded-lg transition-colors ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-600 hover:bg-gray-50'}`}
-                                                >
-                                                    {child.title}
-                                                </NavLink>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            );
+  // Filtrer les items en fonction du rôle de l'utilisateur
+  const filteredMenuItems = menuItems.filter(item => 
+    hasRole(item.roles) || item.roles.length === 0
+  ).map(item => ({
+    ...item,
+    children: item.children ? item.children.filter(child => hasRole(child.roles) || child.roles.length === 0) : []
+  }));
+
+  return (
+    <div className="fixed inset-y-0 left-0 z-20 w-64 bg-white border-r border-gray-200 flex flex-col">
+      <div className="flex items-center justify-center h-16 px-4 bg-primary-600">
+        <span className="text-xl font-bold text-white">OKAPI</span>
+      </div>
+      
+      <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+        {filteredMenuItems.map((item) => (
+          <div key={item.title}>
+            {item.children && item.children.length > 0 ? (
+              <div>
+                <button
+                  onClick={() => toggleMenu(item.title)}
+                  className={`w-full flex items-center justify-between px-4 py-2 text-sm font-medium rounded-lg ${
+                    isSubmenuActive(item.children.map(c => c.path))
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <div className="flex items-center">
+                    {item.icon && <item.icon className="w-5 h-5 mr-3" />}
+                    <span>{item.title}</span>
+                  </div>
+                  <svg
+                    className={`w-4 h-4 ml-2 transform transition-transform ${
+                      openMenus[item.title] ? 'rotate-90' : ''
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+                {openMenus[item.title] && (
+                  <div className="pl-8 mt-1 space-y-1">
+                    {item.children.map((child) => (
+                      <NavLink
+                        key={child.title}
+                        to={child.path}
+                        className={({ isActive }) =>
+                          `block px-4 py-2 text-sm rounded-lg ${
+                            isActive(child.path)
+                              ? 'bg-primary-100 text-primary-700'
+                              : 'text-gray-600 hover:bg-gray-100'
+                          }`
                         }
-                        return (
-                            <NavLink
-                                key={idx}
-                                to={item.path}
-                                className={({ isActive }) => `flex items-center gap-3 px-4 py-2.5 mx-2 rounded-lg transition-colors ${isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-700 hover:bg-gray-50'}`}
-                            >
-                                <item.icon className="w-5 h-5" />
-                                <span className="text-sm font-medium">{item.title}</span>
-                            </NavLink>
-                        );
-                    })}
-                </nav>
-            </aside>
-        </>
-    );
+                      >
+                        {child.title}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <NavLink
+                to={item.path}
+                className={({ isActive }) =>
+                  `flex items-center px-4 py-2 text-sm font-medium rounded-lg ${
+                    isActive
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`
+                }
+              >
+                {item.icon && <item.icon className="w-5 h-5 mr-3" />}
+                <span>{item.title}</span>
+              </NavLink>
+            )}
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
 };
 
 export default Sidebar;

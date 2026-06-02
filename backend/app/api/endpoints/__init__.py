@@ -16,6 +16,7 @@ from .regles_amortissement import router as regles_amortissement_router
 from .dashboard import router as dashboard_router
 from .notifications import router as notifications_router
 from .audit import router as audit_router
+from .ia_decision import router as ia_decision_router
 
 AVAILABLE_ROUTERS: list[str] = [
     "biens",
@@ -34,7 +35,9 @@ AVAILABLE_ROUTERS: list[str] = [
     "dashboard",
     "notifications",
     "audit",
-    "rapports"
+    "rapports",
+     "ia_decision"
+
 ]
 
 def get_router(name: str) -> Optional[APIRouter]:
@@ -90,5 +93,7 @@ __all__ = [
     "dashboard_router",
     "notifications_router",
     "audit_router",
-    "rapports_router"
+    "rapports_router",
+    "ia_decision_router"
+
 ]
