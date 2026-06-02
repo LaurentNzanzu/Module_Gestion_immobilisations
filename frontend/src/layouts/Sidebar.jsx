@@ -117,7 +117,8 @@ const Sidebar = () => {
                 { title: 'Amortissements', path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
             ]
         },
-        { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
+        { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+        { title: 'Audit', path: '/audit/journal-audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
         { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
     ];
 

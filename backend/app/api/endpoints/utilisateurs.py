@@ -208,7 +208,6 @@ def create_utilisateur(
     
     # Audit
     audit_service.log_action(
-        
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=new_user.id,
@@ -302,7 +301,6 @@ def update_utilisateur(
     
     # Audit
     audit_service.log_action(
-        
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,
@@ -432,7 +430,6 @@ def delete_utilisateur(
     
     # Audit avant suppression
     audit_service.log_action(
-        
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,
@@ -489,7 +486,6 @@ def toggle_utilisateur_actif(
     
     # Audit
     audit_service.log_action(
-        
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,

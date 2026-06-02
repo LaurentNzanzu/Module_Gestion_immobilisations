@@ -7,6 +7,7 @@ from ...core.database import get_db
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
 from ...services.audit_service import AuditService
+from ...models.audit_log import AuditLog
 from ...schemas.audit import AuditLogResponse, AuditLogListResponse
 
 router = APIRouter(prefix="/audit", tags=["Audit"])
@@ -90,6 +91,35 @@ async def get_user_audit_history(
         }
         for log in logs
     ]
+
+@router.get("/{log_id}", response_model=AuditLogResponse)
+async def get_audit_log_by_id(
+    log_id: int,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    """Récupérer un log d'audit spécifique par son ID"""
+    if not check_audit_permission(current_user):
+        raise HTTPException(status_code=403, detail="Accès réservé à l'administration")
+    
+    log = db.query(AuditLog).filter(AuditLog.id_log == log_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="Log d'audit non trouvé")
+    
+    return AuditLogResponse(
+        id_log=log.id_log,
+        table_concernee=log.table_concernee,
+        id_enregistrement=log.id_enregistrement,
+        action=log.action,
+        anciennes_valeurs=log.anciennes_valeurs,
+        nouvelles_valeurs=log.nouvelles_valeurs,
+        adresse_ip=log.adresse_ip,
+        user_agent=log.user_agent,
+        date_action=log.date_action,
+        id_utilisateur=log.id_utilisateur,
+        utilisateur_nom=log.utilisateur.nom if log.utilisateur else None,
+        utilisateur_email=log.utilisateur.email if log.utilisateur else None
+    )
 
 @router.get("/table/{table_name}/{record_id}")
 async def get_record_audit_history(
