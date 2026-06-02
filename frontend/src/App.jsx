@@ -4,7 +4,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 
 // Context Providers
 import { AuthProvider } from './context/AuthContext';
-// ❌ DashboardProvider supprimé - non utilisé
 
 // Layouts et pages
 import LoginPage from './pages/LoginPage';

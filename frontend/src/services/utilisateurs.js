@@ -30,5 +30,10 @@ export const utilisateursService = {
     delete: async (id) => {
         const response = await api.delete(`/utilisateurs/${id}`);
         return response.data;
+    },
+    
+    toggleActif: async (id, estActif) => {
+        const response = await api.patch(`/utilisateurs/${id}/toggle-actif`);
+        return response.data;
     }
 };
