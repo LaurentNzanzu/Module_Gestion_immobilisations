@@ -150,8 +150,8 @@ function App() {
             <Route path="notifications" element={<Notifications />} />
 
             {/* PHASE 11: JOURNAL D'AUDIT */}
-            <Route path="journal-audit" element={<JournalAudit />} />
-            <Route path="audit/FicheAudit" element={<JournalAudit />} />
+            <Route path="audit/journal-audit" element={<JournalAudit />} />
+            <Route path="audit/fiche-audit" element={<JournalAudit />} />
             <Route path="audit/historique" element={<JournalAudit />} />
 
             

@@ -160,7 +160,7 @@ def create_utilisateur(
     - L'email doit être unique
     - Le rôle doit exister en base
     """
-    audit_service = AuditService()
+    audit_service = AuditService(db)
     
     # Vérifier unicité email
     existing = db.query(UtilisateurModel).filter(
@@ -208,7 +208,6 @@ def create_utilisateur(
     
     # Audit
     audit_service.log_action(
-        db=db,
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=new_user.id,
@@ -254,7 +253,7 @@ def update_utilisateur(
     
     🔐 Accès : ADMIN (tous champs) ou utilisateur lui-même (profil uniquement)
     """
-    audit_service = AuditService()
+    audit_service = AuditService(db)
     
     # Vérification RBAC
     if not current_user.has_role("ADMIN") and current_user.id != user_id:
@@ -302,7 +301,6 @@ def update_utilisateur(
     
     # Audit
     audit_service.log_action(
-        db=db,
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,
@@ -405,7 +403,7 @@ def delete_utilisateur(
     
     ⚠️ Action irréversible - utilise une suppression physique
     """
-    audit_service = AuditService()
+    audit_service = AuditService(db)
     
     # Empêcher la suppression de son propre compte
     if current_user.id == user_id:
@@ -432,7 +430,6 @@ def delete_utilisateur(
     
     # Audit avant suppression
     audit_service.log_action(
-        db=db,
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,
@@ -462,7 +459,7 @@ def toggle_utilisateur_actif(
     Plus sûr que la suppression : l'utilisateur ne peut plus se connecter
     mais ses données historiques sont conservées.
     """
-    audit_service = AuditService()
+    audit_service = AuditService(db)
     
     # Recherche
     db_user = db.query(UtilisateurModel).filter(UtilisateurModel.id == user_id).first()
@@ -489,7 +486,6 @@ def toggle_utilisateur_actif(
     
     # Audit
     audit_service.log_action(
-        db=db,
         user_id=current_user.id,
         table_name="utilisateurs",
         record_id=user_id,

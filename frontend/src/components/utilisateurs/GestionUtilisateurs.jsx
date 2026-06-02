@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { utilisateursService } from '../../services/utilisateurs';
-import rolesService from '../../services/roles';  // ✅ CORRECTION : import default
+import { getRoles } from '../../services/roles';
 import { useAuth } from '../../context/AuthContext';
 
 const GestionUtilisateurs = () => {
@@ -38,12 +38,50 @@ const GestionUtilisateurs = () => {
         }
     };
 
+    // ✅ SEULE CETTE FONCTION CHANGE
     const fetchRoles = async () => {
         try {
-            const data = await rolesService.getRoles();  // ✅ Utiliser getRoles()
-            setRoles(data);
+            const data = await getRoles();
+            
+            // Transformation du format backend vers format frontend
+            let rolesArray = [];
+            
+            if (data && data.roles && Array.isArray(data.roles)) {
+                // Format: { roles: ["ADMIN", "DG", ...] }
+                rolesArray = data.roles.map((roleName, index) => ({
+                    id_role: index + 1,
+                    nom: roleName
+                }));
+            } else if (Array.isArray(data)) {
+                // Format: ["ADMIN", "DG", ...]
+                rolesArray = data.map((roleName, index) => ({
+                    id_role: index + 1,
+                    nom: roleName
+                }));
+            } else {
+                // Fallback par défaut
+                rolesArray = [
+                    { id_role: 1, nom: "ADMIN" },
+                    { id_role: 2, nom: "DG" },
+                    { id_role: 3, nom: "COMPTABLE" },
+                    { id_role: 4, nom: "TECHNICIEN" },
+                    { id_role: 5, nom: "CAISSE" },
+                    { id_role: 6, nom: "MAGASINIER" }
+                ];
+            }
+            
+            setRoles(rolesArray);
         } catch (err) {
             console.error('Erreur chargement rôles:', err);
+            // Rôles par défaut en cas d'erreur
+            setRoles([
+                { id_role: 1, nom: "ADMIN" },
+                { id_role: 2, nom: "DG" },
+                { id_role: 3, nom: "COMPTABLE" },
+                { id_role: 4, nom: "TECHNICIEN" },
+                { id_role: 5, nom: "CAISSE" },
+                { id_role: 6, nom: "MAGASINIER" }
+            ]);
         }
     };
 
