@@ -56,6 +56,7 @@ app.add_middleware(
     expose_headers=["*"],
     max_age=3600,
 )
+#reader
 #message de la creation de la base de donnees 
 @app.on_event("startup")
 def init_database():
