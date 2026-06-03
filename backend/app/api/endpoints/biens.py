@@ -35,12 +35,13 @@ def check_permission(user: Utilisateur, required_permission: str) -> bool:
         return True
     
     role_permissions = {
-        "ADMIN": ["create_bien", "view_bien", "edit_bien", "delete_bien"],
-        "DG": ["create_bien", "view_bien", "edit_bien", "delete_bien"],
+        "ADMIN": ["view_bien", "edit_bien"],
+        "DG": ["view_bien"],
         "GESTIONNAIRE": ["create_bien", "view_bien", "edit_bien", "delete_bien"],
-        "COMPTABLE": ["view_bien"],
-        "TECHNICIEN": ["view_bien", "edit_bien"],
+        "COMPTABLE": ["create_bien","view_bien","edit_bien","delete_bien"],
+        "TECHNICIEN": ["view_bien"],
         "CAISSE": ["view_bien"],
+        "MAGASINIER": ["view_bien","create_bien"],
         "USER": ["view_bien"]
     }
     

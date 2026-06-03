@@ -65,9 +65,9 @@ app.add_middleware(
 def init_database():
     try:
         Base.metadata.create_all(bind=engine)
-        print("✅ Tables de la base de données créées avec succès")
+        print("✅ Connection entre backend et BD reussi  avec succès")
     except Exception as e:
-        print(f"❌ Erreur lors de la création des tables : {e}")
+        print(f"❌ Connection failed : {e}")
         raise
 
 API_V1_PREFIX = "/api/v1"

@@ -122,9 +122,9 @@ export const AuthProvider = ({ children }) => {
             'delete_composant': hasAnyRole(['ADMIN', 'DG']),
 
             // === PIECES (Stock) ===
-            'view_piece': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
-            'create_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
-            'edit_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE']),
+            'view_piece': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'MAGASINIER']),
+            'create_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER']),
+            'edit_piece': hasAnyRole(['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER']),
             'delete_piece': hasAnyRole(['ADMIN', 'DG']),
 
             // === PANNES ===

@@ -12,7 +12,7 @@ router = APIRouter(prefix="/pieces", tags=["Pièces de rechange"])
 def check_piece_permission(user: Utilisateur, action: str) -> bool:
     if not user: return False
     role = user.role.nom.upper() if user.role else "USER"
-    if role in ["ADMIN", "DG", "COMPTABLE"]: return True
+    if role in ["MAGASINIER","COMPTABLE"]: return True
     return action == "view"
 
 @router.post("/", response_model=PieceRechangeResponse, status_code=status.HTTP_201_CREATED)
