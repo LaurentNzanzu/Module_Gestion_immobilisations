@@ -16,6 +16,7 @@ from .regles_amortissement import router as regles_amortissement_router
 from .dashboard import router as dashboard_router
 from .notifications import router as notifications_router
 from .audit import router as audit_router
+from .rapports import router as rapports_router
 from .ia_decision import router as ia_decision_router
 
 AVAILABLE_ROUTERS: list[str] = [

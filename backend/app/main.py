@@ -30,7 +30,8 @@ from app.api.endpoints import (
     dashboard,
     audit,
     rapports,
-    ia_decision
+    ia_decision,
+    
 
 
 

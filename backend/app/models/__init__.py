@@ -74,8 +74,9 @@ __all__ = [
     # audit
     "AuditLog"
     #decision ia
-    "DecisionIA",        # ✅ AJOUTER
-    "TypeDecisionEnum"
+    "DecisionIA", 
+    "TypeDecisionEnum",
+   
 
    
 ]

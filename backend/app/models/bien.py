@@ -73,16 +73,8 @@ class Bien(Base):
     cascade="all, delete-orphan",
     lazy="dynamic"
     )
+    decisions_ia = relationship("DecisionIA", back_populates="bien", cascade="all, delete-orphan")
 
-    decisions_ia = relationship(
-        "DecisionIA",
-        back_populates="bien",
-        cascade="all, delete-orphan",
-        lazy="select",
-        foreign_keys="[DecisionIA.id_bien]"
-    )
-    
-    
     # === PHASE 4 - RELATION BESOINS (via pannes) ===
     # Les besoins sont accessibles via les pannes
     

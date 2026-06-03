@@ -1,21 +1,15 @@
 # backend/app/services/ia_decision_service.py
 from sqlalchemy.orm import Session
-from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
-import json
-import logging
 from decimal import Decimal, ROUND_HALF_UP
-
-from ..models.decision_ia import DecisionIA, TypeDecisionEnum
+import logging
+from typing import Optional
 from ..models.bien import Bien
 from ..models.amortissement import Amortissement
 from ..models.maintenance import Maintenance
 from ..models.panne import Panne
-from ..models.piece_rechange import PieceRechange
-from ..schemas.decision_ia import (
-    DecisionIACreate, DecisionIAResponse, HealthScoreData,
-    PredictionPanneData, AchatRecommandeData, DecisionStrategiqueData, ScanPieceData
-)
+from ..models.decision_ia import DecisionIA, TypeDecisionEnum
+from ..schemas.decision_ia import HealthScoreResponse # Assurez-vous que ce schéma existe
 
 logger = logging.getLogger(__name__)
 
@@ -23,201 +17,175 @@ class IADecisionService:
     def __init__(self, db: Session):
         self.db = db
 
-    def _to_decimal(self, value: float, precision: int = 2) -> Decimal:
-        return Decimal(str(value)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    def _get_latest_amortissement(self, id_bien: int) -> Optional[Amortissement]:
+        """Récupère l'amortissement le plus récent pour un bien."""
+        return self.db.query(Amortissement)\
+            .filter(Amortissement.id_bien == id_bien)\
+            .order_by(Amortissement.exercice.desc())\
+            .first()
 
-    def calculer_health_score(self, id_bien: int) -> Dict[str, Any]:
-        """Calcule le score de santé pour un bien."""
+    def _get_total_maintenance_cost(self, id_bien: int, start_date: datetime) -> float:
+        """Calcule le coût total des maintenances sur une période."""
+        total_cost = self.db.query(Maintenance)\
+            .filter(
+                Maintenance.id_bien == id_bien,
+                Maintenance.date_fin_reelle.isnot(None),
+                Maintenance.date_fin_reelle >= start_date
+            )\
+            .with_entities(Maintenance.cout)\
+            .all()
+        return sum(row[0] for row in total_cost if row[0]) or 0.0
+
+    def _count_pannes(self, id_bien: int, start_date: datetime) -> int:
+        """Compte le nombre de pannes sur une période."""
+        count = self.db.query(Panne)\
+            .filter(
+                Panne.id_bien == id_bien,
+                Panne.date_declaration >= start_date
+            )\
+            .count()
+        return count
+
+    def _get_age_info(self, bien: Bien, amortissement: Optional[Amortissement]) -> tuple[float, float]:
+        """Calcule l'âge actuel et l'âge restant du bien."""
+        today = datetime.now()
+        date_acquisition = bien.date_acquisition
+        if date_acquisition:
+            age_actuel = (today - date_acquisition).days / 365.25
+        else:
+            age_actuel = 0.0 # Valeur par défaut si date non disponible
+
+        duree_vie_totale = amortissement.duree_vie_comptable_ans if amortissement else 5.0 # Valeur par défaut
+        if duree_vie_totale <= 0:
+             duree_vie_totale = 10.0 # Valeur par défaut supplémentaire
+
+        age_restant = max(0.0, duree_vie_totale - age_actuel)
+        return age_actuel, age_restant, duree_vie_totale
+
+
+    def calculer_health_score(self, id_bien: int, current_user_id: int) -> HealthScoreResponse:
+        """
+        Calcule le Health Score pour un bien spécifique.
+        """
+        logger.info(f"Début du calcul du Health Score pour le bien ID: {id_bien}")
+
+        # 1. Vérifier existence du bien
         bien = self.db.query(Bien).filter(Bien.id_bien == id_bien).first()
         if not bien:
-            raise ValueError(f"Bien {id_bien} non trouvé")
+            raise ValueError(f"Bien avec ID {id_bien} non trouvé.")
 
-        # Récupérer les données nécessaires
-        amortissement = self.db.query(Amortissement).filter(Amortissement.id_bien == id_bien).order_by(Amortissement.exercice.desc()).first()
-        pannes_recentes = self.db.query(Panne).filter(
-            Panne.id_bien == id_bien,
-            Panne.date_declaration >= datetime.utcnow() - timedelta(days=365)
-        ).all()
-        maintenances_recentes = self.db.query(Maintenance).filter(
-            Maintenance.id_bien == id_bien,
-            Maintenance.date_fin_reelle >= datetime.utcnow() - timedelta(days=365)
-        ).all()
+        # 2. Récupérer l'amortissement le plus récent
+        amortissement = self._get_latest_amortissement(id_bien)
+        valeur_origine = float(amortissement.valeur_origine) if amortissement else float(bien.prix_acquisition or 0)
+        vnc = float(amortissement.valeur_nette_comptable) if amortissement else float(bien.prix_acquisition or 0)
 
-        # Calculs intermédiaires
-        valeur_origine = float(bien.prix_acquisition or 0)
-        vnc = float(amortissement.valeur_nette_comptable if amortissement else valeur_origine)
-        cout_maintenance_12m = sum(float(m.cout_total or 0) for m in maintenances_recentes)
-        frequence_pannes_12m = len(pannes_recentes)
-        age_annees = (datetime.utcnow() - bien.date_acquisition).days / 365.25 if bien.date_acquisition else 0
-        duree_vie_totale = float(amortissement.duree_vie_comptable_ans if amortissement else 10)
-        age_restant = max(0, duree_vie_totale - age_annees)
+        # 3. Calculer les coûts de maintenance sur 12 mois
+        date_limite = datetime.now() - timedelta(days=365)
+        cout_maintenance_12m = self._get_total_maintenance_cost(id_bien, date_limite)
 
-        # Formule du Health Score
-        composante_financiere = (vnc / valeur_origine) * 30 if valeur_origine > 0 else 0
-        composante_maintenance = (1 - min(cout_maintenance_12m / valeur_origine, 1)) * 30 if valeur_origine > 0 else 30
-        composante_fiabilite = (1 - min(frequence_pannes_12m / 10, 1)) * 20 # Fréquence max de 10 pannes
-        composante_duree_vie = (age_restant / duree_vie_totale) * 20 if duree_vie_totale > 0 else 20
+        # 4. Compter les pannes sur 12 mois
+        frequence_pannes_12m = self._count_pannes(id_bien, date_limite)
 
-        score = composante_financiere + composante_maintenance + composante_fiabilite + composante_duree_vie
-        score = min(max(score, 0), 100) # Limiter à 0-100
+        # 5. Calculer l'âge
+        age_actuel_ans, age_restant_ans, duree_vie_totale = self._get_age_info(bien, amortissement)
 
-        # Statut
-        if score >= 90: statut = "EXCELLENT"
-        elif score >= 70: statut = "SURVEILLE"
-        elif score >= 50: statut = "CRITIQUE"
-        else: statut = "URGENT"
 
-        # Recommandation
-        if statut == "URGENT": recommandation = "Remplacement à prévoir immédiatement"
-        elif statut == "CRITIQUE": recommandation = "Intervention nécessaire dans les 6 mois"
-        elif statut == "SURVEILLE": recommandation = "Maintenance préventive recommandée"
-        else: recommandation = "Aucune action requise"
+        # --- Application des seuils de sécurité ---
+        if valeur_origine <= 0:
+            logger.warning(f"Valeur origine <= 0 pour bien {id_bien}, utilisation de 1.")
+            valeur_origine = 1.0
+        if duree_vie_totale <= 0:
+             logger.warning(f"Durée de vie totale <= 0 pour bien {id_bien}, utilisation de 10.")
+             duree_vie_totale = 10.0
 
-        data = HealthScoreData(
-            score=round(score, 2),
+        # --- Calcul des composantes du score ---
+        # Composante Financière (30%)
+        ratio_vnc = vnc / valeur_origine
+        composante_financiere = min(1.0, max(0.0, ratio_vnc)) * 0.30 # Plafonner entre 0 et 1
+
+        # Composante Maintenance (30%)
+        ratio_maintenance = cout_maintenance_12m / valeur_origine
+        ratio_maintenance_clipped = min(1.0, max(0.0, ratio_maintenance)) # Plafonner entre 0 et 1
+        composante_maintenance = (1 - ratio_maintenance_clipped) * 0.30
+
+        # Composante Fiabilité (20%)
+        ratio_pannes = frequence_pannes_12m / 10.0
+        ratio_pannes_clipped = min(1.0, max(0.0, ratio_pannes)) # Plafonner entre 0 et 1
+        composante_fiabilite = (1 - ratio_pannes_clipped) * 0.20
+
+        # Composante Durée de vie (20%)
+        ratio_age_restant = age_restant_ans / duree_vie_totale
+        composante_duree_vie = min(1.0, max(0.0, ratio_age_restant)) * 0.20 # Plafonner entre 0 et 1
+
+        # --- Calcul du score final ---
+        score_brut = (composante_financiere + composante_maintenance + composante_fiabilite + composante_duree_vie)
+        score_final = round(score_brut * 100, 2) # Arrondir à 2 décimales
+
+        # --- Détermination du statut et de la recommandation ---
+        if 90 <= score_final <= 100:
+            statut = "EXCELLENT"
+            recommandation = "Aucune action requise"
+        elif 70 <= score_final < 90:
+            statut = "SURVEILLE"
+            recommandation = "Maintenance préventive recommandée"
+        elif 50 <= score_final < 70:
+            statut = "CRITIQUE"
+            recommandation = "Intervention nécessaire dans les 6 mois"
+        elif 0 <= score_final < 50:
+            statut = "URGENT"
+            recommandation = "Remplacement à prévoir immédiatement"
+        else: # Cas improbable de score négatif
+             score_final = 0.0
+             statut = "URGENT"
+             recommandation = "Erreur de calcul, remplacer immédiatement"
+
+
+        # --- Désignation du bien ---
+        designation_parts = []
+        if bien.marque:
+            designation_parts.append(bien.marque)
+        elif bien.fabricant: # Supposons que le modèle 'Bien' ait un champ 'fabricant'
+            designation_parts.append(bien.fabricant)
+        if bien.modele:
+            designation_parts.append(bien.modele)
+        bien_designation = " ".join(designation_parts) if designation_parts else f"Bien #{bien.id_bien}"
+
+        # --- Construction de la réponse ---
+        response_data = HealthScoreResponse(
+            bien_id=id_bien,
+            bien_designation=bien_designation,
+            score=score_final,
             statut=statut,
-            vnc=round(vnc, 2),
-            cout_maintenance_12m=round(cout_maintenance_12m, 2),
+            valeur_origine=valeur_origine,
+            vnc=vnc,
+            cout_maintenance_12m=cout_maintenance_12m,
             frequence_pannes_12m=frequence_pannes_12m,
-            recommandation=recommandation
+            age_actuel_ans=round(age_actuel_ans, 2),
+            duree_vie_totale=duree_vie_totale,
+            recommandation=recommandation,
+            date_analyse=datetime.now().isoformat()
         )
 
-        # Enregistrer la décision
-        decision = DecisionIA(
-            id_bien=id_bien,
-            type_decision=TypeDecisionEnum.HEALTH_SCORE,
-            score=score,
-            statut=statut,
-            contenu=data.model_dump(),
-            source_modele="health_score_rule_based_v1"
-        )
-        self.db.add(decision)
-        self.db.commit()
-
-        return data.model_dump()
-
-    def get_recommandations_parc(self) -> List[Dict[str, Any]]:
-        """Récupère les scores de santé de tous les biens actifs."""
-        biens = self.db.query(Bien).filter(Bien.etat != "REFORME").all()
-        result = []
-        for b in biens:
-            try:
-                score_data = self.calculer_health_score(b.id_bien)
-                result.append({
-                    "bien_id": b.id_bien,
-                    "bien_designation": f"{b.marque or b.fabricant} {b.modele or ''}".strip(),
-                    **score_data
-                })
-            except Exception as e:
-                logger.error(f"Erreur calcul health score pour bien {b.id_bien}: {e}")
-                continue
-        return result
-
-    def generer_prediction_panne(self, id_bien: int) -> Dict[str, Any]:
-        """Génère une prédiction de panne (simulation)."""
-        # Simulation : pour l'instant, on génère des données factices basées sur l'historique
-        pannes = self.db.query(Panne).filter(Panne.id_bien == id_bien).order_by(Panne.date_declaration.asc()).all()
-        frequence = len(pannes) / 2.0 # Moyenne sur 2 ans
-        probabilite_30j = min(frequence * (30/365), 1.0)
-        probabilite_90j = min(frequence * (90/365), 1.0)
-        date_panne = datetime.utcnow() + timedelta(days=60) # Simulation
-
-        data = PredictionPanneData(
-            probabilite_panne_30j=round(probabilite_30j, 2),
-            probabilite_panne_90j=round(probabilite_90j, 2),
-            date_prevision_panne=date_panne.isoformat(),
-            type_panne_predite="MECANIQUE", # Simulation
-            intervention_recommandee="Contrôle du système hydraulique", # Simulation
-            cout_estime=500000 # Simulation
-        )
-
-        decision = DecisionIA(
-            id_bien=id_bien,
-            type_decision=TypeDecisionEnum.PREDICTION_PANNE,
-            contenu=data.model_dump(),
-            source_modele="prediction_panne_mock_v1"
-        )
-        self.db.add(decision)
-        self.db.commit()
-
-        return data.model_dump()
-
-    def generer_alertes_achat_pieces(self) -> List[Dict[str, Any]]:
-        """Génère des alertes d'achat basées sur le stock et la consommation."""
-        # Simulation : on prend les pièces en dessous du stock minimum
-        pieces = self.db.query(PieceRechange).filter(
-            PieceRechange.stock_actuel < PieceRechange.stock_minimum
-        ).all()
-        result = []
-        for p in pieces:
-            consommation_mensuelle = 5 # Simulation
-            stock_estime_60j = p.stock_actuel - (consommation_mensuelle * 2)
-            action = "ACHAT_URGENT" if stock_estime_60j < 0 else "SURVEILLER"
-            qte_reco = max(0, p.stock_minimum - p.stock_actuel + consommation_mensuelle)
-
-            data = AchatRecommandeData(
-                stock_actuel=p.stock_actuel,
-                stock_estime_60j=stock_estime_60j,
-                action=action,
-                quantite_recommandee=qte_reco,
-                meilleur_prix=4000, # Simulation
-                fournisseur="Fournisseur X", # Simulation
-                economie_estimee=0 # Simulation
+        # --- Enregistrement de la décision dans la base de données ---
+        try:
+            decision_record = DecisionIA(
+                id_bien=id_bien,
+                id_utilisateur=current_user_id, # Utilisation de l'ID utilisateur fourni
+                type_decision=TypeDecisionEnum.HEALTH_SCORE,
+                score=score_final,
+                statut=statut,
+                contenu=response_data.dict(), # Sauvegarde de la réponse complète
+                source_modele="health_score_rule_based_v1",
+                date_creation=datetime.now()
             )
+            self.db.add(decision_record)
+            self.db.commit()
+            self.db.refresh(decision_record)
+            logger.info(f"Decision IA enregistrée pour bien ID: {id_bien}")
+        except Exception as e:
+            # Il est important de logger l'erreur mais de ne pas empêcher la réponse si l'enregistrement échoue
+            logger.error(f"Erreur lors de l'enregistrement de la décision IA pour bien {id_bien}: {e}")
+            self.db.rollback() # Rollback uniquement pour cette transaction d'insertion
 
-            decision = DecisionIA(
-                id_piece=p.id_piece,
-                type_decision=TypeDecisionEnum.ACHAT_RECOMMENDE,
-                contenu=data.model_dump(),
-                source_modele="alerte_achat_rule_based_v1"
-            )
-            self.db.add(decision)
-            result.append({
-                "piece_id": p.id_piece,
-                "reference": p.reference,
-                "designation": p.designation,
-                **data.model_dump()
-            })
-
-        self.db.commit()
-        return result
-
-    def generer_decision_strategique(self, id_bien: int) -> Dict[str, Any]:
-        """Génère une décision de remplacement/conserve basée sur les coûts."""
-        bien = self.db.query(Bien).filter(Bien.id_bien == id_bien).first()
-        if not bien:
-            raise ValueError(f"Bien {id_bien} non trouvé")
-
-        # Simuler des coûts
-        cout_conserver = 7400000 # Simulation
-        cout_remplacer = 3800000 # Simulation
-        economie = cout_conserver - cout_remplacer
-
-        data = DecisionStrategiqueData(
-            decision="REMPLACEMENT_RECOMMANDE",
-            delai="6_mois",
-            cout_conserver_annuel=cout_conserver,
-            cout_remplacer_annuel=cout_remplacer,
-            economie_annuelle=economie,
-            raisons=[
-                "Ratio coût_entretien / valeur = 23% (seuil max 15%)",
-                "Fréquence pannes: 4x (moyenne flotte: 1.5x)",
-                "VNC actuelle: 4.500.000 FCFA (reprise possible)"
-            ],
-            actions_suggerees=[
-                "Programmer cession via module Mouvements",
-                "Commencer recherche remplaçant (Toyota Hilux 2026)",
-                "Budget prévisionnel: 18.000.000 FCFA"
-            ]
-        )
-
-        decision = DecisionIA(
-            id_bien=id_bien,
-            type_decision=TypeDecisionEnum.DECISION_STRATEGIQUE,
-            contenu=data.model_dump(),
-            source_modele="decision_strategique_rule_based_v1"
-        )
-        self.db.add(decision)
-        self.db.commit()
-
-        return data.model_dump()
+        logger.info(f"Fin du calcul du Health Score pour le bien ID: {id_bien}, score: {score_final}")
+        return response_data

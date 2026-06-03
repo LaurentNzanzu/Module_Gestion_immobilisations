@@ -1,118 +1,37 @@
-from fastapi import APIRouter, Depends, HTTPException
+# backend/app/api/endpoints/ia_decision.py
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from typing import List, Dict
+from typing import Optional
 from ...core.database import get_db
-from ...services.ia_decision_service import IADecisionService
-from ...schemas.decision_ia import DecisionIAResponse # Assurez-vous que ce schema existe
 from ...core.security import get_current_user
-from ...models.utilisateur import Utilisateur
+from ...models.utilisateur import Utilisateur # Assurez-vous que ce modèle est importé
+from ...services.ia_decision_service import IADecisionService
+from ...schemas.decision_ia import HealthScoreResponse # Assurez-vous que ce schéma est importé
+from ...core.enums import RoleEnum # Assurez-vous que vos rôles sont définis ici
+#from ...core.permissions import check_ia_permission # Assurez-vous que cette fonction de vérification de permission existe
 
-router = APIRouter(prefix="/ia", tags=["IA Décision"])
+router = APIRouter(prefix="/ia", tags=["IA Decision"])
 
-def check_ia_permission(user: Utilisateur) -> bool:
-    """Vérifie si l'utilisateur a le droit d'accéder aux fonctionnalités IA"""
-    if not user:
-        return False
-    # ADMIN, DG et COMPTABLE ont accès à l'IA
-    role = user.role.nom.upper() if user.role else "USER"
-    return role in ["ADMIN", "DG", "COMPTABLE"]
-
-@router.get("/health-score/{bien_id}", response_model=dict)
+@router.get("/health-score/{bien_id}", response_model=HealthScoreResponse)
 async def get_health_score(
     bien_id: int,
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """Calcule le score de santé d'un bien spécifique"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
+    """
+    Calcule et retourne le Health Score pour un bien spécifique.
+    """
+    # Vérification des permissions - Seuls certains rôles peuvent accéder
+    # Remplacez 'check_ia_permission' par la logique appropriée ou vérifiez explicitement le rôle
+    if current_user.role not in [RoleEnum.ADMIN, RoleEnum.DG, RoleEnum.COMPTABLE]:
+         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permissions insuffisantes")
+
     service = IADecisionService(db)
     try:
-        return service.calculer_health_score(bien_id)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-
-@router.get("/recommandations/parc", response_model=List[dict])
-async def get_recommandations_parc(
-    db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
-):
-    """Obtient les recommandations pour l'ensemble du parc"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
-    service = IADecisionService(db)
-    return service.get_recommandations_parc()
-
-@router.get("/predictions/panne/{bien_id}", response_model=dict)
-async def get_prediction_panne(
-    bien_id: int,
-    db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
-):
-    """Prédit la prochaine panne probable pour un bien"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
-    service = IADecisionService(db)
-    try:
-        return service.generer_prediction_panne(bien_id)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-
-@router.get("/pieces/alertes-achat", response_model=List[dict])
-async def get_alertes_achat(
-    db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
-):
-    """Obtient les alertes d'achat de pièces critiques"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
-    service = IADecisionService(db)
-    return service.generer_alertes_achat_pieces()
-
-@router.get("/decision/{bien_id}", response_model=dict)
-async def get_decision_strategique(
-    bien_id: int,
-    db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
-):
-    """Génère une décision stratégique (conserver/remplacer) pour un bien"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
-    service = IADecisionService(db)
-    try:
-        return service.generer_decision_strategique(bien_id)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-
-# Endpoint simulé pour le scan de pièces (à connecter avec un modèle CV plus tard)
-@router.post("/pieces/scan", response_model=dict)
-async def scan_piece(
-    data: dict, # Attend une image base64 ou référence
-    db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
-):
-    """Simule l'identification d'une pièce par image"""
-    if not check_ia_permission(current_user):
-        raise HTTPException(status_code=403, detail="Permissions insuffisantes pour accéder à l'IA")
-    
-    # TODO: Intégrer ici le modèle de Computer Vision
-    return {
-        "piece_identifiee": {
-            "reference": "FILTRE-H-001",
-            "designation": "Filtre à huile"
-        },
-        "alternatives": [
-            {
-                "nom": "Filtre Premium Pro",
-                "fournisseur": "MecaShop",
-                "prix": 4200,
-                "note": 4.8,
-                "score_global": 92
-            }
-        ]
-    }
+        result = service.calculer_health_score(id_bien, current_user.id) # Utilisation de current_user.id
+        return result
+    except ValueError as e: # Lever par le service si le bien n'est pas trouvé
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except Exception as e:
+        print(f"Erreur serveur lors du calcul du Health Score: {e}") # Log pour debug
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Erreur interne du serveur")

@@ -23,14 +23,6 @@ class PieceRechange(Base):
     # Relations
     lignes_besoin = relationship("LigneBesoin", back_populates="piece")
 
-    #RELATION IA DECISIONS (Phase 13)
-    decisions_ia = relationship(
-        "DecisionIA",
-        back_populates="piece",
-        cascade="all, delete-orphan",
-        lazy="select",
-        foreign_keys="[DecisionIA.id_piece]"
-    )
 
     def est_en_stock_insuffisant(self) -> bool:
         """Vérifie si le stock est en dessous du seuil minimum"""
