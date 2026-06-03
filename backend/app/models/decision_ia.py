@@ -1,31 +1,31 @@
 # backend/app/models/decision_ia.py
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from ..core.database import Base
-
-# Définition de l'Enumération pour le type de décision
-from sqlalchemy import Enum as SQLEnum
 import enum
 
 class TypeDecisionEnum(enum.Enum):
     HEALTH_SCORE = "HEALTH_SCORE"
-    # Ajouter d'autres types si nécessaire à l'avenir
+    PREDICTION_PANNE = "PREDICTION_PANNE"
+    ACHAT_RECOMMANDE = "ACHAT_RECOMMANDE"
+    DECISION_STRATEGIQUE = "DECISION_STRATEGIQUE"
+    SCAN_PIECE = "SCAN_PIECE"
 
 class DecisionIA(Base):
     __tablename__ = 'decisions_ia'
 
-    id = Column(Integer, primary_key=True, index=True)
-    id_bien = Column(Integer, ForeignKey('biens.id_bien'), nullable=False) # Utilisation de 'biens' et 'id_bien'
-    id_utilisateur = Column(Integer, ForeignKey('utilisateurs.id'), nullable=False) # Utilisation de 'utilisateurs' et 'id'
+    id_decision = Column(Integer, primary_key=True, index=True)  # ✅ Renommé pour cohérence
+    id_bien = Column(Integer, ForeignKey('biens.id_bien'), nullable=False)
+    id_utilisateur = Column(Integer, ForeignKey('utilisateurs.id'), nullable=True)  # ✅ nullable=True
+    
     type_decision = Column(SQLEnum(TypeDecisionEnum), nullable=False)
-    score = Column(Float) # Peut être le score de santé ou autre indicateur
-    statut = Column(String(50)) # EXCELLENT, SURVEILLE, CRITIQUE, URGENT
-    contenu = Column(Text) # Contenu JSON de la décision complète
-    source_modele = Column(String(100)) # Nom du modèle ou de la règle utilisée
+    score = Column(Float, nullable=True)
+    statut = Column(String(50), nullable=True)
+    contenu = Column(Text, nullable=False)  # ✅ Ne doit pas être NULL
+    source_modele = Column(String(100), nullable=True)
     date_creation = Column(DateTime, default=datetime.utcnow)
 
-    # Relations
-    # Supposant que les modèles 'Bien' et 'Utilisateur' existent
-    bien = relationship("Bien", back_populates="decisions_ia") # back_populates correspond à 'decisions_ia' dans Bien
-    utilisateur = relationship("Utilisateur", back_populates="decisions_ia_generees") # back_populates correspond à 'decisions_ia_generees' dans Utilisateur
+    # Relations (à compléter dans Bien et Utilisateur)
+    bien = relationship("Bien", back_populates="decisions_ia", foreign_keys=[id_bien])
+    utilisateur = relationship("Utilisateur", back_populates="decisions_ia", foreign_keys=[id_utilisateur])
