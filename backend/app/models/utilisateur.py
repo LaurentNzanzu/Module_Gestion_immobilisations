@@ -66,8 +66,8 @@ class Utilisateur(Base):
         cascade="all, delete-orphan",
         lazy="select"
     )
+    decisions_ia = relationship("DecisionIA", back_populates="utilisateur", cascade="all, delete-orphan")
 
-    decisions_ia_generees = relationship("DecisionIA", back_populates="utilisateur", lazy="select")
     # === Méthodes utilitaires ===
     def __repr__(self):
         return f"<Utilisateur(id={self.id}, email='{self.email}', role='{self.role.nom if self.role else 'N/A'}')>"

@@ -1,5 +1,8 @@
+// frontend/src/components/dashboard/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { dashboardService } from '../../services/dashboard';
+// ✅ IMPORT DU WIDGET IA
+import IADecisionWidget from './widgets/IADecisionWidget';
 
 const Dashboard = () => {
     const [summary, setSummary] = useState(null);
@@ -84,30 +87,38 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            {/* Ligne 2 : Répartition du parc */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-800 mb-4">📋 Répartition du parc</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {Object.entries(typeLabels).map(([type, config]) => {
-                        const count = summary?.statistiques_biens?.[type] || 0;
-                        return (
-                            <div key={type} className="bg-gray-50 rounded-lg p-4 border border-gray-100">
-                                <div className="flex items-center gap-3">
-                                    <div className="text-3xl">{config.icon}</div>
-                                    <div>
-                                        <p className="text-sm font-medium text-gray-500">{config.label}</p>
-                                        <p className="text-2xl font-bold text-gray-800">{count}</p>
+            {/* ✅ Ligne 2 : Widget IA + Répartition */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Widget IA */}
+                <IADecisionWidget />
+
+                {/* Répartition du parc */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">📋 Répartition du parc</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {Object.entries(typeLabels).map(([type, config]) => {
+                            const count = summary?.statistiques_biens?.[type] || 0;
+                            return (
+                                <div key={type} className="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                                    <div className="flex items-center gap-3">
+                                        <div className="text-3xl">{config.icon}</div>
+                                        <div>
+                                            <p className="text-sm font-medium text-gray-500">{config.label}</p>
+                                            <p className="text-2xl font-bold text-gray-800">{count}</p>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
                 </div>
-                <div className="mt-4 pt-4 border-t border-gray-100">
-                    <p className="text-xs text-gray-400">
-                        Dernière mise à jour : {new Date().toLocaleDateString('fr-FR')}
-                    </p>
-                </div>
+            </div>
+
+            {/* Ligne 3 : Footer info */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                <p className="text-xs text-gray-400 text-center">
+                    Dernière mise à jour : {new Date().toLocaleDateString('fr-FR')} à {new Date().toLocaleTimeString('fr-FR')}
+                </p>
             </div>
         </div>
     );

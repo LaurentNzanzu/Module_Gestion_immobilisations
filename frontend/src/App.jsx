@@ -72,7 +72,8 @@ import ExportRapport from './components/rapports/ExportRapport';
 import RapportsFinanciers from './components/rapports/RapportsFinanciers';
 import RapportsTechniques from './components/rapports/RapportsTechniques';
 //phase 13 ia 
-
+import AideDecision from './components/ia/AideDecision';
+import IADecisionWidget from './components/dashboard/widgets/IADecisionWidget';
 
 
 function App() {
@@ -158,6 +159,7 @@ function App() {
             <Route path="rapports/financiers" element={<RapportsFinanciers />} />
             <Route path="rapports/techniques" element={<RapportsTechniques />} />
             {/*phase 13 ia decision*/}
+            <Route path="ia/aide-decision" element={<AideDecision />} />  
             
             
 
