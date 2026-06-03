@@ -20,6 +20,8 @@ from .regles_amortissement import RegleAmortissement, RegleHistorique
 from .mouvement_bien import MouvementBien, TypeMouvementEnum
 from .notification import Notification
 from .audit_log import AuditLog
+from .decision_ia import DecisionIA, TypeDecisionEnum
+
 
 __all__ = [
     # Gestion des utilisateurs et permissions
@@ -71,5 +73,10 @@ __all__ = [
     "Notification",
     # audit
     "AuditLog"
+    #decision ia
+    "DecisionIA", 
+    "TypeDecisionEnum",
+   
+
    
 ]

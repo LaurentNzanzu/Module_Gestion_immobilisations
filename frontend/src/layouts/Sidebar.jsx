@@ -13,6 +13,7 @@ import {
     EyeIcon,
     Cog6ToothIcon,
     ChevronRightIcon,
+    
 } from '@heroicons/react/24/outline';
 
 const Sidebar = () => {
@@ -117,8 +118,18 @@ const Sidebar = () => {
                 { title: 'Amortissements', path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
             ]
         },
-        { title: 'Rapports', path: '/rapports', icon: DocumentTextIcon, roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-        { title: 'Audit', path: '/audit/journal-audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
+        {
+            title: 'IA Décision',
+             icon: () => <span className="text-lg">🤖</span>,
+            roles: ['ADMIN', 'DG', 'COMPTABLE'],
+            children: [
+                { title: 'Aide à la décision', path: '/ia/aide-decision', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: 'Analyse du parc', path: '/ia/analyse-parc', roles: ['ADMIN', 'DG'] },
+                { title: 'Prédictions pannes', path: '/ia/predictions', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: 'Scanner une pièce', path: '/ia/scan-piece', roles: ['TECHNICIEN'] },
+            ]
+        },
+        { title: 'Audit', path: '/audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
         { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
     ];
 

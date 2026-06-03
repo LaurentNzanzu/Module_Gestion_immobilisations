@@ -241,11 +241,12 @@ class RapportService:
         
         top_biens_list = [
             {
-                "bien_id": b.id_bien,
-                "qr_code": b.qr_code,
+                "bien_id": bien_id,
+                "qr_code": qr_code,
                 "nb_pannes": nb
             }
-            for b, nb in [(b, nb) for b, nb in top_biens_pannes]
+        
+             for bien_id, qr_code, nb in top_biens_pannes
         ]
         
         # 5. Maintenances préventives vs correctives
@@ -281,8 +282,7 @@ class RapportService:
             Panne.type_panne,
             Panne.priorite,
             Panne.statut,
-            Panne.date_debut,     
-            Panne.date_fin,  
+            Panne.date_fin,
             Panne.cout_total_reparation
         ).filter(
             Panne.date_declaration >= date_debut_dt,
@@ -297,7 +297,7 @@ class RapportService:
                 "type": p.type_panne.value if p.type_panne else "",
                 "priorite": p.priorite.value if p.priorite else "",
                 "statut": p.statut.value if p.statut else "",
-                "duree_resolution": (p.date_fin - p.date_debut).days if p.date_debut and p.date_fin else 0,
+                "duree_resolution": (p.date_fin - p.date_declaration).days if p.date_fin and p.date_declaration else 0,
                 "cout": float(p.cout_total_reparation) if p.cout_total_reparation else 0
             }
             for p in pannes_detail

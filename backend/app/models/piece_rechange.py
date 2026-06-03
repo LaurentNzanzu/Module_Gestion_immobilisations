@@ -23,6 +23,7 @@ class PieceRechange(Base):
     # Relations
     lignes_besoin = relationship("LigneBesoin", back_populates="piece")
 
+
     def est_en_stock_insuffisant(self) -> bool:
         """Vérifie si le stock est en dessous du seuil minimum"""
         return self.stock_actuel < self.stock_minimum
