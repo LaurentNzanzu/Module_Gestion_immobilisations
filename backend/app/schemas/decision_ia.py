@@ -3,6 +3,10 @@ from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
 from enum import Enum
+from pydantic import BaseModel, Field
+from typing import List, Optional
+from datetime import datetime
+
 
 class TypeDecisionEnum(str, Enum):
     HEALTH_SCORE = "HEALTH_SCORE"
@@ -39,3 +43,18 @@ class DecisionIARead(DecisionIACreate):
     id: int
     date_creation: datetime
     # Ne pas inclure 'id_utilisateur' ici si le frontend utilise 'id'
+
+class DecisionStrategiqueResponse(BaseModel):
+    """
+    Réponse de l'analyse stratégique Conserver vs Remplacer.
+    """
+    bien_id: int
+    bien_designation: str
+    decision: str = Field(..., description="REMPLACEMENT_RECOMMANDE ou CONSERVATION")
+    delai: str = Field(..., description="6_mois ou N/A")
+    cout_conserver_annuel: float
+    cout_remplacer_annuel: float
+    economie_annuelle: float
+    raisons: List[str]
+    actions_suggerees: List[str]
+    date_analyse: datetime = Field(default_factory=datetime.utcnow)
