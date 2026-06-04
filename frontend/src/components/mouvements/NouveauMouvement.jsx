@@ -70,6 +70,7 @@ const NouveauMouvement = () => {
         }
     };
 
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         
@@ -87,11 +88,41 @@ const NouveauMouvement = () => {
         setError(null);
 
         try {
-            await mouvementsService.create(formData);
+            // ✅ Préparer les données au format attendu par le backend
+            const payload = {
+                id_bien: parseInt(formData.id_bien),
+                type_mouvement: formData.type_mouvement, // Déjà en majuscules
+                date_mouvement: formData.date_mouvement,
+                localisation_source: formData.localisation_source || null,
+                localisation_destination: formData.localisation_destination || null,
+                responsable_sortie: formData.responsable_sortie || null,
+                raison: formData.raison,
+                piece_justificative: formData.piece_justificative || null
+            };
+            
+            console.log('Payload envoyé:', payload); // 🔍 Débogage
+            
+            await mouvementsService.create(payload);
             navigate('/mouvements');
         } catch (err) {
-            const message = err.response?.data?.detail || "Erreur lors de la création du mouvement";
-            setError(message);
+            console.error('Erreur complète:', err);
+            console.error('Réponse erreur:', err.response?.data);
+            
+            // ✅ Gérer correctement l'erreur de validation
+            if (err.response?.data?.detail) {
+                const detail = err.response.data.detail;
+                if (Array.isArray(detail)) {
+                    // Format de validation Pydantic
+                    const messages = detail.map(d => `${d.loc.join('.')}: ${d.msg}`);
+                    setError(messages.join(', '));
+                } else if (typeof detail === 'string') {
+                    setError(detail);
+                } else {
+                    setError(JSON.stringify(detail));
+                }
+            } else {
+                setError("Erreur lors de la création du mouvement");
+            }
         } finally {
             setLoading(false);
         }

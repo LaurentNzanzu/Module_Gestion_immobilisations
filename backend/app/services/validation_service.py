@@ -40,7 +40,7 @@ class ValidationService:
                 "statut": besoin.statut.value,
                 "observations": besoin.observations,
                 "panne_description": panne.description if panne else None,
-                "bien_designation": f"{bien.marque or bien.fabricant} {bien.modele}" if bien else None,
+                "bien_designation": f"{getattr(bien, 'marque', None) or getattr(bien, 'fabricant', None) or ''} {getattr(bien, 'modele', '')}".strip() if bien else None,
                 "nombre_lignes": len(besoin.lignes),
                 "validations": [
                     {

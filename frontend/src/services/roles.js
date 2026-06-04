@@ -6,7 +6,7 @@ import api from './api';
  */
 export const getRoles = async () => {
     try {
-        const response = await api.get('/roles');
+        const response = await api.get('/roles/');
         return response.data;
     } catch (error) {
         console.error('Erreur lors de la récupération des rôles:', error);
