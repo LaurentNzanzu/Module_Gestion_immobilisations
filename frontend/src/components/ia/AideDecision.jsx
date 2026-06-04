@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { iaService } from '../../services/ia';
 import { biensService } from '../../services/biens';
 import HealthScoreCard from './HealthScoreCard';
+import DecisionStrategiqueCard from './DecisionStrategiqueCard'; // ✅ NOUVEAU
 
 const AideDecision = () => {
     const navigate = useNavigate();
@@ -53,6 +54,9 @@ const AideDecision = () => {
                 setDecisionStrategique(decisionData);
             } catch (err) {
                 console.warn('Décision stratégique non disponible:', err);
+                if (err.response?.status === 404) {
+                    setError('Aucune analyse stratégique disponible pour ce bien');
+                }
             } finally {
                 setLoadingDecision(false);
             }
@@ -75,18 +79,6 @@ const AideDecision = () => {
         } else {
             setError('Veuillez saisir un ID de bien valide');
         }
-    };
-
-    const getDecisionClass = (decision) => {
-        if (decision === 'REMPLACEMENT_RECOMMANDE') return 'bg-red-50 border-red-200';
-        if (decision === 'CONSERVATION') return 'bg-green-50 border-green-200';
-        return 'bg-yellow-50 border-yellow-200';
-    };
-
-    const getDecisionIcon = (decision) => {
-        if (decision === 'REMPLACEMENT_RECOMMANDE') return '🔴';
-        if (decision === 'CONSERVATION') return '🟢';
-        return '🟡';
     };
 
     return (
@@ -194,61 +186,18 @@ const AideDecision = () => {
                         onRefresh={() => loadBienAndScore(bien.id_bien)}
                     />
 
-                    {/* Décision stratégique */}
+                    {/* ✅ Décision stratégique (Phase 1.2) */}
                     {loadingDecision ? (
                         <div className="bg-white rounded-lg shadow p-8 text-center">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
                             <p className="mt-2 text-gray-500">Analyse stratégique en cours...</p>
                         </div>
-                    ) : decisionStrategique && (
-                        <div className={`rounded-lg shadow p-6 ${getDecisionClass(decisionStrategique.decision)}`}>
-                            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                                {getDecisionIcon(decisionStrategique.decision)} Décision stratégique
-                            </h3>
-                            
-                            <div className="grid grid-cols-2 gap-4 mb-4">
-                                <div className="bg-white/50 p-3 rounded-lg">
-                                    <p className="text-sm text-gray-500">💰 Coût annuel si CONSERVATION</p>
-                                    <p className="text-xl font-bold text-red-600">
-                                        {decisionStrategique.cout_conserver_annuel?.toLocaleString()} FCFA
-                                    </p>
-                                </div>
-                                <div className="bg-white/50 p-3 rounded-lg">
-                                    <p className="text-sm text-gray-500">🔄 Coût annuel si REMPLACEMENT</p>
-                                    <p className="text-xl font-bold text-green-600">
-                                        {decisionStrategique.cout_remplacer_annuel?.toLocaleString()} FCFA
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="bg-white/50 p-3 rounded-lg mb-4">
-                                <p className="text-sm text-gray-500">📊 Économie potentielle</p>
-                                <p className="text-2xl font-bold text-blue-600">
-                                    {decisionStrategique.economie_annuelle?.toLocaleString()} FCFA / an
-                                </p>
-                            </div>
-
-                            <div className="mb-4">
-                                <p className="text-sm font-medium text-gray-700 mb-2">Raisons:</p>
-                                <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
-                                    {decisionStrategique.raisons?.map((raison, idx) => (
-                                        <li key={idx}>{raison}</li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            <div>
-                                <p className="text-sm font-medium text-gray-700 mb-2">Actions suggérées:</p>
-                                <ul className="space-y-1 text-sm text-gray-600">
-                                    {decisionStrategique.actions_suggerees?.map((action, idx) => (
-                                        <li key={idx} className="flex items-center gap-2">
-                                            <span className="text-blue-500">→</span> {action}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </div>
-                    )}
+                    ) : decisionStrategique ? (
+                        <DecisionStrategiqueCard
+                            decision={decisionStrategique}
+                            onRefresh={() => loadBienAndScore(bien.id_bien)}
+                        />
+                    ) : null}
                 </div>
             )}
 
