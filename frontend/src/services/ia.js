@@ -31,6 +31,10 @@ export const iaService = {
         const response = await api.get(`${BASE_URL}/pieces/alertes-achat`);
         return response.data;
     },
+    askAssistant: async (question) => {
+        const response = await api.post(`${BASE_URL}/assistant`, { question });
+        return response.data;
+    },
 
     /**
      * Génère une décision stratégique pour un bien

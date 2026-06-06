@@ -125,6 +125,7 @@ const Sidebar = () => {
             children: [
                 { title: 'Aide à la décision', path: '/ia/aide-decision', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
                 { title: 'Analyse du parc', path: '/ia/analyse-parc', roles: ['ADMIN', 'DG'] },
+                { title: 'Assistant IA', path: '/ia/assistant', roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'] },
                 { title: 'Prédictions pannes', path: '/ia/predictions', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
                 { title: 'Scanner une pièce', path: '/ia/scan-piece', roles: ['TECHNICIEN'] },
             ]

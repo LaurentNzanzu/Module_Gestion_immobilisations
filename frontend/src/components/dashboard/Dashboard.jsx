@@ -1,10 +1,11 @@
-// frontend/src/components/dashboard/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { dashboardService } from '../../services/dashboard';
-// ✅ IMPORT DU WIDGET IA
 import IADecisionWidget from './widgets/IADecisionWidget';
+import AssistantWidget from '../ia/AssistantWidget';
 
 const Dashboard = () => {
+    const navigate = useNavigate();
     const [summary, setSummary] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -87,12 +88,9 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            {/* ✅ Ligne 2 : Widget IA + Répartition */}
+            {/* Ligne 2 : Widget IA + Répartition */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Widget IA */}
                 <IADecisionWidget />
-
-                {/* Répartition du parc */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <h2 className="text-lg font-semibold text-gray-800 mb-4">📋 Répartition du parc</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -120,6 +118,9 @@ const Dashboard = () => {
                     Dernière mise à jour : {new Date().toLocaleDateString('fr-FR')} à {new Date().toLocaleTimeString('fr-FR')}
                 </p>
             </div>
+
+            {/* Assistant Widget flottant */}
+            <AssistantWidget onFullPage={() => navigate('/ia/assistant')} />
         </div>
     );
 };

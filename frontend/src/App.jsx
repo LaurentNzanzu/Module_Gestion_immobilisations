@@ -77,6 +77,7 @@ import RapportsTechniques from './components/rapports/RapportsTechniques';
 import AideDecision from './components/ia/AideDecision';
 import IADecisionWidget from './components/dashboard/widgets/IADecisionWidget';
 import AlertesAchatPage from './components/ia/AlertesAchatPage';
+import AssistantPage from './pages/AssistantPage';
 
 
 
@@ -169,6 +170,7 @@ function App() {
             {/*phase 13 ia decision*/}
             <Route path="ia/aide-decision" element={<AideDecision />} />  
             <Route path="ia/alertes-achat" element={<AlertesAchatPage />} />
+            <Route path="ia/assistant" element={<AssistantPage />} />
             
             
 

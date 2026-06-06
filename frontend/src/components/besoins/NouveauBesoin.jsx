@@ -4,7 +4,7 @@ import {
   Box, Paper, Typography, Stepper, Step, StepLabel, Button,
   Grid, Alert, CircularProgress, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, IconButton,
-  InputAdornment, Chip
+  InputAdornment
 } from '@mui/material';
 import { ArrowBack, Add, Remove, Save, Search } from '@mui/icons-material';
 import { besoinsService } from '../../services/besoins';
@@ -16,6 +16,7 @@ const NouveauBesoin = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const panneId = searchParams.get('panne_id');
+  const pieceIdFromUrl = searchParams.get('piece_id'); // ✅ NOUVEAU
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -30,15 +31,51 @@ const NouveauBesoin = () => {
 
   const steps = ['Sélection des pièces', 'Récapitulatif', 'Confirmation'];
 
+  // ✅ NOUVEAU : Ajouter automatiquement la pièce si piece_id est fourni
+  const autoAddPiece = async (pieceId) => {
+    try {
+      const piece = await piecesService.getById(pieceId);
+      if (piece) {
+        setSelectedPieces([{
+          id_piece: piece.id_piece,
+          reference: piece.reference,
+          designation: piece.designation,
+          prix_unitaire: piece.prix_achat,
+          quantite: 1,
+          prix_total: piece.prix_achat
+        }]);
+      }
+    } catch (err) {
+      console.error('Erreur chargement pièce:', err);
+    }
+  };
+
   useEffect(() => {
     if (panneId) {
       loadData();
+    } else if (pieceIdFromUrl) {
+      // ✅ Si pas de panneId mais pieceId, charger uniquement le catalogue
+      loadCatalogueOnly();
     }
-  }, [panneId]);
+  }, [panneId, pieceIdFromUrl]);
 
-  useEffect(() => {
-    filterPieces();
-  }, [searchTerm, pieces]);
+  // ✅ NOUVEAU : Charger uniquement le catalogue (sans panne)
+  const loadCatalogueOnly = async () => {
+    try {
+      setLoading(true);
+      const piecesData = await piecesService.getAll({ est_active: true });
+      setPieces(piecesData);
+      setFilteredPieces(piecesData);
+      
+      // Ajouter automatiquement la pièce
+      await autoAddPiece(parseInt(pieceIdFromUrl));
+    } catch (err) {
+      setError('Impossible de charger les données');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -69,6 +106,10 @@ const NouveauBesoin = () => {
       setFilteredPieces(filtered);
     }
   };
+
+  useEffect(() => {
+    filterPieces();
+  }, [searchTerm, pieces]);
 
   const handleAddPiece = (piece) => {
     const existing = selectedPieces.find(p => p.id_piece === piece.id_piece);
@@ -134,7 +175,7 @@ const NouveauBesoin = () => {
       setError(null);
 
       const payload = {
-        id_panne: parseInt(panneId),
+        id_panne: panneId ? parseInt(panneId) : null,
         observations: observations,
         lignes: selectedPieces.map(p => ({
           id_piece: p.id_piece,
@@ -142,8 +183,14 @@ const NouveauBesoin = () => {
         }))
       };
 
-      await besoinsService.create(payload);
-      navigate(`/pannes/${panneId}`);
+      const result = await besoinsService.create(payload);
+      
+      // Redirection après création
+      if (panneId) {
+        navigate(`/pannes/${panneId}`);
+      } else {
+        navigate(`/besoins/${result.id_besoin}`);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Erreur lors de la création');
       console.error(err);
@@ -162,15 +209,14 @@ const NouveauBesoin = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      {/* En-tête */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <IconButton onClick={() => navigate(`/pannes/${panneId}`)}>
+        <IconButton onClick={() => navigate(panneId ? `/pannes/${panneId}` : '/pieces')}>
           <ArrowBack />
         </IconButton>
         <Box>
           <Typography variant="h4">Créer un état des besoins</Typography>
           <Typography variant="body2" color="text.secondary">
-            Panne #{panneId} - {panne?.type_panne}
+            {panneId ? `Panne #${panneId} - ${panne?.type_panne}` : 'Création directe depuis une alerte stock'}
           </Typography>
         </Box>
       </Box>
@@ -368,10 +414,12 @@ const NouveauBesoin = () => {
             <Paper sx={{ p: 3, mb: 3 }}>
               <Typography variant="h6" gutterBottom>Résumé</Typography>
               <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="text.secondary">Panne</Typography>
-                  <Typography variant="body1" fontWeight={500}>#{panneId}</Typography>
-                </Grid>
+                {panneId && (
+                  <Grid item xs={6}>
+                    <Typography variant="body2" color="text.secondary">Panne</Typography>
+                    <Typography variant="body1" fontWeight={500}>#{panneId}</Typography>
+                  </Grid>
+                )}
                 <Grid item xs={6}>
                   <Typography variant="body2" color="text.secondary">Nombre de pièces</Typography>
                   <Typography variant="body1" fontWeight={500}>{selectedPieces.length}</Typography>
@@ -428,7 +476,7 @@ const NouveauBesoin = () => {
             )}
             <Button
               sx={{ ml: 1 }}
-              onClick={() => navigate(`/pannes/${panneId}`)}
+              onClick={() => navigate(panneId ? `/pannes/${panneId}` : '/pieces')}
               disabled={submitting}
             >
               Annuler

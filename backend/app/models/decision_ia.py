@@ -17,7 +17,8 @@ class DecisionIA(Base):
 
     id_decision = Column(Integer, primary_key=True, index=True)  # ✅ Renommé pour cohérence
     id_bien = Column(Integer, ForeignKey('biens.id_bien'), nullable=False)
-    id_utilisateur = Column(Integer, ForeignKey('utilisateurs.id'), nullable=True)  # ✅ nullable=True
+    id_utilisateur = Column(Integer, ForeignKey('utilisateurs.id'), nullable=True)
+    id_piece = Column(Integer, ForeignKey('pieces_rechange.id_piece'), nullable=True)
     
     type_decision = Column(SQLEnum(TypeDecisionEnum), nullable=False)
     score = Column(Float, nullable=True)
@@ -28,4 +29,5 @@ class DecisionIA(Base):
 
     # Relations (à compléter dans Bien et Utilisateur)
     bien = relationship("Bien", back_populates="decisions_ia", foreign_keys=[id_bien])
+    piece = relationship("PieceRechange", foreign_keys=[id_piece]) # Relation optionnelle vers PieceRechange
     utilisateur = relationship("Utilisateur", back_populates="decisions_ia", foreign_keys=[id_utilisateur])

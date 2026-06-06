@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
 from enum import Enum
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
@@ -31,7 +32,8 @@ class HealthScoreResponse(BaseModel):
 
 # Si le schéma pour DecisionIA n'existe pas ailleurs, le définir ici aussi
 class DecisionIACreate(BaseModel):
-    id_bien: int
+    id_bien: Optional[int] = None  
+    id_piece: Optional[int] = None  
     id_utilisateur: int # Utilisation de 'id_utilisateur' dans le schéma d'entrée
     type_decision: TypeDecisionEnum
     score: Optional[float] = None
@@ -58,3 +60,10 @@ class DecisionStrategiqueResponse(BaseModel):
     raisons: List[str]
     actions_suggerees: List[str]
     date_analyse: datetime = Field(default_factory=datetime.utcnow)
+# --- NOUVEAUX Schémas pour l'Assistant IA (Phase 1.4) ---
+class AssistantRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=500, description="Question de l'utilisateur en langage naturel")
+
+class AssistantResponse(BaseModel):
+    reponse: str = Field(..., description="Réponse textuelle de l'assistant")
+    donnees: List[Dict[str, Any]] = Field(default_factory=list, description="Données brutes associées à la réponse")

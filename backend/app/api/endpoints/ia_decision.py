@@ -7,6 +7,7 @@ from ...core.database import get_db
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
 from ...services.ia_decision_service import IADecisionService
+from ...schemas.decision_ia import AssistantRequest, AssistantResponse 
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +18,7 @@ def check_ia_permission(user: Utilisateur) -> bool:
     if not user:
         return False
     role = user.role.nom.upper() if user.role else "USER"
-    return role in ["ADMIN", "DG", "COMPTABLE"]
+    return role in ["ADMIN", "DG", "COMPTABLE","MAGASINIER"]  
 
 
 # ========== PHASE 1.1 : HEALTH SCORE ==========
@@ -134,6 +135,46 @@ async def get_alertes_achat_pieces(
         return result
     except Exception as e:
         logger.error(f"Erreur lors de la génération des alertes d'achat: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erreur interne du serveur"
+        )
+    
+# --- PHASE 1.4 : ENDPOINT ASSISTANT CONVERSATIONNEL ---
+@router.post("/assistant", response_model=Dict[str, Any])
+async def assistant_conversationnel(
+    request: AssistantRequest,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    """
+    Assistant IA conversationnel. Posez des questions en langage naturel.
+    
+    Exemples:
+    - "Quels équipements doivent être remplacés ?"
+    - "Quelles sont les pièces à commander ?"
+    - "Quels biens sont totalement amortis ?"
+    - "Quelle est la santé du parc ?"
+    """
+    if not check_ia_permission(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Permissions insuffisantes. Accès réservé à ADMIN, DG et COMPTABLE."
+        )
+    
+    if not request.question or len(request.question.strip()) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La question doit contenir au moins 3 caractères."
+        )
+
+    service = IADecisionService(db)
+    
+    try:
+        result = service.assister_conversationnel(request.question, current_user.id)
+        return result
+    except Exception as e:
+        logger.error(f"Erreur lors de l'analyse de la question: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erreur interne du serveur"
