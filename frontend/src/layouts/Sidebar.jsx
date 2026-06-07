@@ -13,6 +13,7 @@ import {
     EyeIcon,
     Cog6ToothIcon,
     ChevronRightIcon,
+    QrCodeIcon,
     
 } from '@heroicons/react/24/outline';
 
@@ -44,6 +45,7 @@ const Sidebar = () => {
 
     const menuItems = [
         { title: 'Tableau de bord', path: '/dashboard', icon: HomeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE'] },
+        { title: 'Scanner une pièce', path: '/scan', icon: QrCodeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE', 'MAGASINIER'] },
         { title: 'Utilisateurs', path: '/utilisateurs', icon: UserGroupIcon, roles: ['ADMIN'] },
         {
             title: 'Biens',

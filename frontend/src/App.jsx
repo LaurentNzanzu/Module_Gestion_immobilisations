@@ -30,6 +30,7 @@ import ListePieces from './components/pieces/ListePieces';
 import GestionStockPieces from './components/pieces/GestionStockPieces';
 import NouveauBesoin from './components/besoins/NouveauBesoin';
 import FicheBesoin from './components/besoins/FicheBesoin';
+import ScanPiece from './components/pieces/ScanPiece'; 
 
 // Phase 5 - Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
@@ -112,6 +113,8 @@ function App() {
             <Route path="pannes/mes-pannes" element={<MesPannes />} />
             <Route path="pannes/:id" element={<FichePanne />} />
             <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
+            <Route path="scan" element={<ScanPiece />} />
+
             
             <Route path="besoins/nouveau" element={<NouveauBesoin />} />
             <Route path="besoins/:id" element={<FicheBesoin />} />

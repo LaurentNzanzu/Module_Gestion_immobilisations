@@ -1,6 +1,8 @@
+# backend/app/services/piece_service.py
 from sqlalchemy.orm import Session
 from typing import Optional, List
-from ..models.piece_rechange import PieceRechange
+import re
+from ..models.piece_rechange import PieceRechange, TypeCompatible
 from ..schemas.piece_rechange import PieceRechangeCreate, PieceRechangeUpdate
 
 class PieceService:
@@ -9,12 +11,9 @@ class PieceService:
 
     def _generate_serie_number(self) -> str:
         """Génère un numéro de série unique au format SERIE + 8 chiffres"""
-        # Trouver le dernier numéro utilisé
         last_piece = self.db.query(PieceRechange).order_by(PieceRechange.id_piece.desc()).first()
         
         if last_piece and last_piece.numero_serie:
-            # Extraire le numéro existant
-            import re
             numbers = re.findall(r'\d+', last_piece.numero_serie)
             if numbers:
                 last_num = int(numbers[0])
@@ -24,14 +23,11 @@ class PieceService:
         else:
             new_num = 1
         
-        # Formater avec 8 chiffres
         return f"SERIE{str(new_num).zfill(8)}"
 
     def create_piece(self, data: PieceRechangeCreate) -> PieceRechange:
-        # Convertir les données en dictionnaire
         piece_data = data.model_dump()
         
-        # Si numéro de série non fourni, en générer un automatiquement
         if not piece_data.get('numero_serie'):
             piece_data['numero_serie'] = self._generate_serie_number()
         
@@ -41,19 +37,17 @@ class PieceService:
         self.db.refresh(piece)
         return piece
 
-    def get_all_pieces(self, skip: int = 0, limit: int = 100, est_active: Optional[bool] = None, stock_alert: Optional[bool] = None) -> List[PieceRechange]:
+    def get_piece(self, id_piece: int) -> Optional[PieceRechange]:
+        return self.db.query(PieceRechange).filter(PieceRechange.id_piece == id_piece).first()
+
+    def get_piece_by_serie(self, numero_serie: str) -> Optional[PieceRechange]:
+        return self.db.query(PieceRechange).filter(PieceRechange.numero_serie == numero_serie).first()
+
+    def get_all_pieces(self, skip: int = 0, limit: int = 100, est_active: Optional[bool] = None) -> List[PieceRechange]:
         query = self.db.query(PieceRechange)
         if est_active is not None:
             query = query.filter(PieceRechange.est_active == est_active)
-        if stock_alert:
-            query = query.filter(PieceRechange.stock_actuel < PieceRechange.stock_minimum)
         return query.offset(skip).limit(limit).all()
-
-    def get_piece(self, id_piece: int) -> Optional[PieceRechange]:
-        return self.db.query(PieceRechange).filter(PieceRechange.id_piece == id_piece).first()
-    
-    def get_piece_by_serie(self, numero_serie: str) -> Optional[PieceRechange]:
-        return self.db.query(PieceRechange).filter(PieceRechange.numero_serie == numero_serie).first()
 
     def update_piece(self, id_piece: int, data: PieceRechangeUpdate) -> Optional[PieceRechange]:
         piece = self.get_piece(id_piece)
@@ -79,9 +73,19 @@ class PieceService:
             PieceRechange.est_active == True,
             PieceRechange.stock_actuel < PieceRechange.stock_minimum
         ).all()
-    
-    def get_pieces_by_compatibility(self, compatible_type: str) -> List[PieceRechange]:
+
+    # Recherche par numéro de série (exact)
+    def rechercher_par_numero_serie(self, numero_serie: str) -> Optional[PieceRechange]:
+        if not numero_serie:
+            return None
         return self.db.query(PieceRechange).filter(
-            PieceRechange.est_active == True,
-            PieceRechange.compatible_avec == compatible_type
-        ).all()
+            PieceRechange.numero_serie == numero_serie
+        ).first()
+
+    # Recherche par désignation (première correspondance)
+    def rechercher_par_designation(self, designation: str) -> Optional[PieceRechange]:
+        if not designation:
+            return None
+        return self.db.query(PieceRechange).filter(
+            PieceRechange.designation.ilike(f'%{designation}%')
+        ).first()

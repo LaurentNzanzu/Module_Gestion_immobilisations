@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from ...core.database import get_db
-from ...schemas.besoin import BesoinCreate, BesoinUpdate, BesoinResponse
+from ...schemas.besoin import BesoinCreate, BesoinUpdate, BesoinResponse, AjoutLigneRequest
 from ...services.besoin_service import BesoinService
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
@@ -11,12 +11,17 @@ from ...models.besoin import Besoin
 router = APIRouter(prefix="/besoins", tags=["Besoins"])
 
 def check_besoin_permission(user: Utilisateur, action: str) -> bool:
-    if not user: return False
+    if not user: 
+        return False
     role = user.role.nom.upper() if user.role else "USER"
-    if role in ["ADMIN"]: return True
-    if action == "view": return True
-    if action == "create" and role in ["TECHNICIEN", "COMPTABLE"]: return True
-    if action == "validate" and role in ["DG", "COMPTABLE", "CAISSE"]: return True
+    if role in ["ADMIN"]: 
+        return True
+    if action == "view": 
+        return True
+    if action == "create" and role in ["TECHNICIEN", "COMPTABLE"]: 
+        return True
+    if action == "validate" and role in ["DG", "COMPTABLE", "CAISSE"]: 
+        return True
     return False
 
 @router.post("/", response_model=BesoinResponse, status_code=status.HTTP_201_CREATED)
@@ -75,7 +80,6 @@ async def valider_besoin(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-# ✅ NOUVEAU : Endpoint pour récupérer l'historique complet des besoins (Pagination)
 @router.get("/", response_model=List[BesoinResponse])
 async def get_all_besoins(
     skip: int = Query(0, ge=0),
@@ -83,14 +87,9 @@ async def get_all_besoins(
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """
-    Récupère la liste complète des besoins (Historique global).
-    Utile pour le module de validations et l'administrateur.
-    """
     if not check_besoin_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     
-    # Récupère les besoins triés par date de création décroissante (plus récent en premier)
     query = db.query(Besoin).order_by(Besoin.date_creation.desc())
     return query.offset(skip).limit(limit).all()
 
@@ -107,3 +106,31 @@ async def get_besoin(
     if not besoin:
         raise HTTPException(status_code=404, detail="Besoin non trouvé")
     return besoin
+
+# ✅ NOUVEAU ENDPOINT POUR LA PHASE 2
+@router.post("/{besoin_id}/lignes", response_model=BesoinResponse)
+async def ajouter_ligne_besoin(
+    besoin_id: int,
+    data: AjoutLigneRequest,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    """
+    Ajoute une ligne à un besoin existant (BROUILLON uniquement).
+    
+    - Vérifie les permissions (create)
+    - Appelle BesoinService.ajouter_ligne()
+    - Retourne le besoin mis à jour
+    """
+    if not check_besoin_permission(current_user, "create"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    service = BesoinService(db)
+    try:
+        besoin = service.ajouter_ligne(besoin_id, data.id_piece, data.quantite)
+        return besoin
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        print(f"Erreur API ajout ligne: {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")

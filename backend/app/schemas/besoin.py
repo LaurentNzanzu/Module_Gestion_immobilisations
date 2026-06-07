@@ -60,3 +60,7 @@ class BesoinResponse(BaseModel):
     lignes: List[LigneBesoinResponse]
     
     model_config = ConfigDict(from_attributes=True)
+
+class AjoutLigneRequest(BaseModel):
+    id_piece: int = Field(..., gt=0)
+    quantite: int = Field(..., ge=1)
