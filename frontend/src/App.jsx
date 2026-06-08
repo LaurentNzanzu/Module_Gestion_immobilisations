@@ -80,6 +80,9 @@ import IADecisionWidget from './components/dashboard/widgets/IADecisionWidget';
 import AlertesAchatPage from './components/ia/AlertesAchatPage';
 import AssistantPage from './pages/AssistantPage';
 
+//phase 14 - prints pdf
+import PrintFicheBien from './components/prints/PrintFicheBien';
+
 
 
 function App() {
@@ -174,6 +177,9 @@ function App() {
             <Route path="ia/aide-decision" element={<AideDecision />} />  
             <Route path="ia/alertes-achat" element={<AlertesAchatPage />} />
             <Route path="ia/assistant" element={<AssistantPage />} />
+            {/* PHASE 14: PRINTS PDF */}
+            <Route path="prints/fiche-bien/:id" element={<PrintFicheBien />} />
+            
             
             
 

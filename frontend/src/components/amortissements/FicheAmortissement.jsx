@@ -5,6 +5,7 @@ import { amortissementsService } from '../../services/amortissements';
 import { biensService } from '../../services/biens';
 import { ecrituresService } from '../../services/ecritures_comptables';
 import { formatPrice, formatDate } from '../../utils/formatters';
+import etatsService from '../../services/etats';
 
 const FicheAmortissement = () => {
     const { id } = useParams();
@@ -17,6 +18,7 @@ const FicheAmortissement = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [success, setSuccess] = useState(null);
+    const [printing, setPrinting] = useState(false);
     
     // État pour la dépréciation
     const [showDepreciationModal, setShowDepreciationModal] = useState(false);
@@ -59,6 +61,20 @@ const FicheAmortissement = () => {
             setError('Impossible de charger les données d\'amortissement');
         } finally {
             setLoading(false);
+        }
+    };
+
+    // Impression PDF de la fiche d'amortissement
+    const handlePrintFiche = async () => {
+        try {
+            setPrinting(true);
+            await etatsService.exportFicheAmortissement(parseInt(id));
+        } catch (err) {
+            console.error('Erreur lors de l\'impression:', err);
+            setError(err.message || 'Erreur lors de la génération du PDF');
+            setTimeout(() => setError(null), 3000);
+        } finally {
+            setPrinting(false);
         }
     };
 
@@ -170,6 +186,22 @@ const FicheAmortissement = () => {
                             className="px-3 py-1 bg-gray-500 text-white rounded-lg hover:bg-gray-600 text-sm"
                         >
                             Voir fiche bien
+                        </button>
+                        <button
+                            onClick={handlePrintFiche}
+                            disabled={printing}
+                            className="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm flex items-center gap-1 disabled:opacity-50"
+                        >
+                            {printing ? (
+                                <>
+                                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                                    <span>Génération...</span>
+                                </>
+                            ) : (
+                                <>
+                                    🖨️ Imprimer fiche amortissement
+                                </>
+                            )}
                         </button>
                         <button
                             onClick={() => setShowDepreciationModal(true)}

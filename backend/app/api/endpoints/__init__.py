@@ -18,6 +18,8 @@ from .notifications import router as notifications_router
 from .audit import router as audit_router
 from .rapports import router as rapports_router
 from .ia_decision import router as ia_decision_router
+from .etats import router as etats_router 
+
 
 AVAILABLE_ROUTERS: list[str] = [
     "biens",
@@ -37,7 +39,8 @@ AVAILABLE_ROUTERS: list[str] = [
     "notifications",
     "audit",
     "rapports",
-     "ia_decision"
+     "ia_decision",
+     "etats"
 
 ]
 
@@ -95,6 +98,7 @@ __all__ = [
     "notifications_router",
     "audit_router",
     "rapports_router",
-    "ia_decision_router"
+    "ia_decision_router",
+    "etats_router"
 
 ]

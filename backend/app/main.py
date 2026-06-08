@@ -31,6 +31,7 @@ from app.api.endpoints import (
     audit,
     rapports,
     ia_decision,
+    etats
     
 
 
@@ -95,7 +96,7 @@ app.include_router(dashboard.router, prefix=API_V1_PREFIX)
 app.include_router(audit.router, prefix=API_V1_PREFIX)
 app.include_router(rapports.router, prefix=API_V1_PREFIX)
 app.include_router(ia_decision.router, prefix=API_V1_PREFIX)
-
+app.include_router(etats.router, prefix=API_V1_PREFIX)
 
 
 @app.get("/", tags=["Root"])
