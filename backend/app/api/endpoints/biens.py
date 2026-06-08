@@ -1,7 +1,6 @@
 # backend/app/api/endpoints/biens.py
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 from sqlalchemy.orm import Session
-from fastapi.responses import JSONResponse  # ← AJOUTER CETTE LIGNE
 from fastapi.responses import StreamingResponse
 import io
 from typing import List, Optional
@@ -10,13 +9,13 @@ from ...core.database import get_db
 from ...schemas.bien import BienCreate, BienUpdate, BienResponse, BienListResponse
 from ...services.bien_service import BienService
 from ...services.qr_code_service import QRCodeService
+from ...services.audit_service import AuditService
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
 from ...models.bien import EtatBien
 
 logger = logging.getLogger(__name__)
 
-# ✅ UN SEUL routeur
 router = APIRouter(prefix="/biens", tags=["Biens"])
 
 
@@ -35,13 +34,13 @@ def check_permission(user: Utilisateur, required_permission: str) -> bool:
         return True
     
     role_permissions = {
-        "ADMIN": ["view_bien", "edit_bien"],
+        "ADMIN": ["view_bien", "edit_bien", "create_bien", "delete_bien"],
         "DG": ["view_bien"],
         "GESTIONNAIRE": ["create_bien", "view_bien", "edit_bien", "delete_bien"],
-        "COMPTABLE": ["create_bien","view_bien","edit_bien","delete_bien"],
+        "COMPTABLE": ["create_bien", "view_bien", "edit_bien", "delete_bien"],
         "TECHNICIEN": ["view_bien"],
         "CAISSE": ["view_bien"],
-        "MAGASINIER": ["view_bien","create_bien"],
+        "MAGASINIER": ["view_bien", "create_bien"],
         "USER": ["view_bien"]
     }
     
@@ -55,9 +54,11 @@ def check_permission(user: Utilisateur, required_permission: str) -> bool:
 async def create_bien(
     bien_data: BienCreate,
     db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
 ):
     service = BienService(db)
+    audit_service = AuditService(db)
     
     if not check_permission(current_user, "create_bien"):
         raise HTTPException(
@@ -65,7 +66,24 @@ async def create_bien(
             detail="Permissions insuffisantes pour créer un bien"
         )
     
-    return service.create_bien(bien_data)
+    bien = service.create_bien(bien_data)
+    
+    # Enregistrer l'audit
+    audit_service.log_create(
+        user_id=current_user.id,
+        table_name="biens",
+        record_id=bien.id_bien,
+        new_values={
+            "type_bien": bien.type_bien,
+            "marque": getattr(bien, 'marque', getattr(bien, 'fabricant', None)),
+            "modele": getattr(bien, 'modele', None),
+            "prix_acquisition": float(bien.prix_acquisition) if bien.prix_acquisition else None,
+            "qr_code": bien.qr_code
+        },
+        request=request
+    )
+    
+    return bien
 
 
 @router.get("/", response_model=BienListResponse)
@@ -129,9 +147,11 @@ async def update_bien(
     bien_id: int,
     bien_data: BienUpdate,
     db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
 ):
     service = BienService(db)
+    audit_service = AuditService(db)
     
     if not check_permission(current_user, "edit_bien"):
         raise HTTPException(
@@ -139,12 +159,35 @@ async def update_bien(
             detail="Permissions insuffisantes pour modifier un bien"
         )
     
-    bien = service.update_bien(bien_id, bien_data)
-    if not bien:
+    # Récupérer l'ancien bien avant modification
+    old_bien = service.get_bien_by_id(bien_id)
+    if not old_bien:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Bien {bien_id} non trouvé"
         )
+    
+    bien = service.update_bien(bien_id, bien_data)
+    
+    # Enregistrer l'audit
+    audit_service.log_update(
+        user_id=current_user.id,
+        table_name="biens",
+        record_id=bien_id,
+        old_values={
+            "etat": old_bien.etat.value if old_bien.etat else None,
+            "localisation": old_bien.localisation,
+            "prix_acquisition": float(old_bien.prix_acquisition) if old_bien.prix_acquisition else None,
+            "description": old_bien.description
+        },
+        new_values={
+            "etat": bien.etat.value if bien.etat else None,
+            "localisation": bien.localisation,
+            "prix_acquisition": float(bien.prix_acquisition) if bien.prix_acquisition else None,
+            "description": bien.description
+        },
+        request=request
+    )
     
     return bien
 
@@ -153,15 +196,40 @@ async def update_bien(
 async def delete_bien(
     bien_id: int,
     db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
 ):
     service = BienService(db)
+    audit_service = AuditService(db)
     
     if not check_permission(current_user, "delete_bien"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Permissions insuffisantes pour supprimer un bien"
         )
+    
+    # Récupérer le bien avant suppression
+    bien = service.get_bien_by_id(bien_id)
+    if not bien:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bien {bien_id} non trouvé"
+        )
+    
+    # Enregistrer l'audit avant suppression
+    audit_service.log_delete(
+        user_id=current_user.id,
+        table_name="biens",
+        record_id=bien_id,
+        old_values={
+            "type_bien": bien.type_bien,
+            "marque": getattr(bien, 'marque', getattr(bien, 'fabricant', None)),
+            "modele": getattr(bien, 'modele', None),
+            "prix_acquisition": float(bien.prix_acquisition) if bien.prix_acquisition else None,
+            "qr_code": bien.qr_code
+        },
+        request=request
+    )
     
     if not service.delete_bien(bien_id):
         raise HTTPException(
@@ -170,14 +238,12 @@ async def delete_bien(
         )
 
 
-
 @router.get("/{bien_id}/qr-code")
 async def get_bien_qr_code(
     bien_id: int,
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """Génère et retourne l'image du QR code"""
     service = BienService(db)
     
     if not check_permission(current_user, "view_bien"):
@@ -196,12 +262,12 @@ async def get_bien_qr_code(
     qr_service = QRCodeService()
     qr_code_image = qr_service.generate_qr_code(bien.qr_code, bien_id)
     
-    # Retourner l'image directement
     return StreamingResponse(
         io.BytesIO(qr_code_image),
         media_type="image/png",
         headers={"Content-Disposition": f"inline; filename=qr_code_{bien_id}.png"}
     )
+
 
 @router.get("/{bien_id}/age")
 async def get_bien_age(
@@ -232,14 +298,24 @@ async def change_bien_etat(
     bien_id: int,
     nouvel_etat: str,
     db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
 ):
     service = BienService(db)
+    audit_service = AuditService(db)
     
     if not check_permission(current_user, "edit_bien"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Permissions insuffisantes pour modifier l'état d'un bien"
+        )
+    
+    # Récupérer l'ancien bien
+    old_bien = service.get_bien_by_id(bien_id)
+    if not old_bien:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bien {bien_id} non trouvé"
         )
     
     try:
@@ -256,6 +332,16 @@ async def change_bien_etat(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Bien {bien_id} non trouvé"
         )
+    
+    # Enregistrer l'audit
+    audit_service.log_update(
+        user_id=current_user.id,
+        table_name="biens",
+        record_id=bien_id,
+        old_values={"etat": old_bien.etat.value if old_bien.etat else None},
+        new_values={"etat": nouvel_etat},
+        request=request
+    )
     
     return bien
 

@@ -1,8 +1,10 @@
+# backend/app/services/audit_service.py
 from sqlalchemy.orm import Session
-from sqlalchemy import func, and_
+from sqlalchemy import func
 from typing import Optional, Dict, Any, List
 from datetime import datetime
 import logging
+import json
 
 from ..models.audit_log import AuditLog
 from ..models.utilisateur import Utilisateur
@@ -24,6 +26,14 @@ class AuditService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None
     ) -> AuditLog:
+        """Enregistre une action dans le journal d'audit"""
+        
+        # Nettoyer les valeurs pour éviter les erreurs JSON
+        if anciennes_valeurs:
+            anciennes_valeurs = self._clean_json_values(anciennes_valeurs)
+        if nouvelles_valeurs:
+            nouvelles_valeurs = self._clean_json_values(nouvelles_valeurs)
+        
         log = AuditLog(
             id_utilisateur=user_id,
             table_concernee=table_name,
@@ -37,8 +47,129 @@ class AuditService:
         self.db.add(log)
         self.db.commit()
         self.db.refresh(log)
+        
         logger.info(f"Audit: {action} on {table_name}#{record_id} by user#{user_id}")
         return log
+
+    def _clean_json_values(self, values: Dict) -> Dict:
+        """Nettoie les valeurs pour le stockage JSON"""
+        cleaned = {}
+        for key, value in values.items():
+            if value is None:
+                cleaned[key] = None
+            elif isinstance(value, (str, int, float, bool)):
+                cleaned[key] = value
+            elif isinstance(value, datetime):
+                cleaned[key] = value.isoformat()
+            elif hasattr(value, 'value'):  # Pour les enums
+                cleaned[key] = value.value
+            else:
+                try:
+                    cleaned[key] = str(value)
+                except:
+                    cleaned[key] = None
+        return cleaned
+
+    def log_create(self, user_id: int, table_name: str, record_id: int, new_values: Dict, request=None):
+        """Helper pour loguer une création"""
+        ip = None
+        ua = None
+        if request:
+            if hasattr(request, 'client') and request.client:
+                ip = request.client.host
+            if hasattr(request, 'headers'):
+                ua = request.headers.get('user-agent')
+        
+        return self.log_action(
+            user_id=user_id,
+            table_name=table_name,
+            record_id=record_id,
+            action="CREATE",
+            nouvelles_valeurs=new_values,
+            ip_address=ip,
+            user_agent=ua
+        )
+
+    def log_update(self, user_id: int, table_name: str, record_id: int, 
+                   old_values: Dict, new_values: Dict, request=None):
+        """Helper pour loguer une modification"""
+        ip = None
+        ua = None
+        if request:
+            if hasattr(request, 'client') and request.client:
+                ip = request.client.host
+            if hasattr(request, 'headers'):
+                ua = request.headers.get('user-agent')
+        
+        return self.log_action(
+            user_id=user_id,
+            table_name=table_name,
+            record_id=record_id,
+            action="UPDATE",
+            anciennes_valeurs=old_values,
+            nouvelles_valeurs=new_values,
+            ip_address=ip,
+            user_agent=ua
+        )
+
+    def log_delete(self, user_id: int, table_name: str, record_id: int, old_values: Dict, request=None):
+        """Helper pour loguer une suppression"""
+        ip = None
+        ua = None
+        if request:
+            if hasattr(request, 'client') and request.client:
+                ip = request.client.host
+            if hasattr(request, 'headers'):
+                ua = request.headers.get('user-agent')
+        
+        return self.log_action(
+            user_id=user_id,
+            table_name=table_name,
+            record_id=record_id,
+            action="DELETE",
+            anciennes_valeurs=old_values,
+            ip_address=ip,
+            user_agent=ua
+        )
+
+    def log_login(self, user_id: Optional[int], email: str, success: bool, request=None):
+        """Helper pour loguer une tentative de connexion"""
+        ip = None
+        ua = None
+        if request:
+            if hasattr(request, 'client') and request.client:
+                ip = request.client.host
+            if hasattr(request, 'headers'):
+                ua = request.headers.get('user-agent')
+        
+        return self.log_action(
+            user_id=user_id,
+            table_name="auth",
+            record_id=None,
+            action="LOGIN_SUCCESS" if success else "LOGIN_FAILED",
+            nouvelles_valeurs={"email": email, "success": success},
+            ip_address=ip,
+            user_agent=ua
+        )
+
+    def log_logout(self, user_id: int, request=None):
+        """Helper pour loguer une déconnexion"""
+        ip = None
+        ua = None
+        if request:
+            if hasattr(request, 'client') and request.client:
+                ip = request.client.host
+            if hasattr(request, 'headers'):
+                ua = request.headers.get('user-agent')
+        
+        return self.log_action(
+            user_id=user_id,
+            table_name="auth",
+            record_id=None,
+            action="LOGOUT",
+            ip_address=ip,
+            user_agent=ua
+        )
 
     def get_logs(
         self,

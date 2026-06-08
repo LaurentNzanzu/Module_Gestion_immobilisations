@@ -1,6 +1,8 @@
+// frontend/src/components/layout/Sidebar.jsx
 import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
     HomeIcon,
     UserGroupIcon,
@@ -14,11 +16,11 @@ import {
     Cog6ToothIcon,
     ChevronRightIcon,
     QrCodeIcon,
-    
 } from '@heroicons/react/24/outline';
 
 const Sidebar = () => {
     const { user } = useAuth();
+    const { t } = useLanguage();
     const location = useLocation();
     const [isOpen, setIsOpen] = useState(window.innerWidth >= 1024);
     const [openMenus, setOpenMenus] = useState({});
@@ -44,96 +46,94 @@ const Sidebar = () => {
     };
 
     const menuItems = [
-        { title: 'Tableau de bord', path: '/dashboard', icon: HomeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE'] },
-        { title: 'Scanner une pièce', path: '/scan', icon: QrCodeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE', 'MAGASINIER'] },
-        { title: 'Utilisateurs', path: '/utilisateurs', icon: UserGroupIcon, roles: ['ADMIN'] },
+        { title: t('nav.dashboard'), path: '/dashboard', icon: HomeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE'] },
+        { title: t('nav.scan'), path: '/scan', icon: QrCodeIcon, roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN', 'CAISSE', 'MAGASINIER'] },
+        { title: t('nav.users'), path: '/utilisateurs', icon: UserGroupIcon, roles: ['ADMIN'] },
         {
-            title: 'Biens',
+            title: t('nav.assets'),
             icon: TagIcon,
             roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'],
             children: [
-                { title: 'Tous les biens', path: '/biens' },
-                { title: 'Ajouter un bien', path: '/biens/nouveau', roles: ['COMPTABLE'] },
-                { title: 'Gestion des pièces', path: '/pieces', roles: ['COMPTABLE'] },
+                { title: t('nav.allAssets'), path: '/biens' },
+                { title: t('nav.addAsset'), path: '/biens/nouveau', roles: ['COMPTABLE'] },
+                { title: t('nav.piecesManagement'), path: '/pieces', roles: ['COMPTABLE'] },
             ]
         },
         {
-            title: 'Pannes',
+            title: t('nav.breakdowns'),
             icon: ExclamationTriangleIcon,
             roles: ['ADMIN', 'TECHNICIEN', 'DG'],
             children: [
-                { title: 'Déclarer une panne', path: '/pannes/declarer', roles: ['TECHNICIEN'] },
-                { title: 'Mes interventions', path: '/pannes/mes-pannes', roles: ['TECHNICIEN'] },
-                { title: 'Toutes les pannes', path: '/pannes', roles: ['ADMIN', 'DG','TECHNICIEN'] },
+                { title: t('nav.declareBreakdown'), path: '/pannes/declarer', roles: ['TECHNICIEN'] },
+                { title: t('nav.myInterventions'), path: '/pannes/mes-pannes', roles: ['TECHNICIEN'] },
+                { title: t('nav.allBreakdowns'), path: '/pannes', roles: ['ADMIN', 'DG', 'TECHNICIEN'] },
             ]
         },
-
         {
-            title: 'Gestion des Pièces',
-            icon: TagIcon, 
-            roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'], 
+            title: t('nav.piecesManagement'),
+            icon: TagIcon,
+            roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'],
             children: [
-                { title: 'ADD pieces', path: '/pieces', roles: ['COMPTABLE', 'MAGASINIER'] },
-                { title: 'Catalogue des Pièces', path: '/pieces/catalogue', roles: ['COMPTABLE', 'MAGASINIER'] },
-                { title: 'Mouvements de Stock', path: '/pieces/stock', roles: ['MAGASINIER'] },
-                //{ title: 'Commandes de Pièces', path: '/pieces/commandes', roles: ['MAGASINIER'] },
+                { title: t('nav.addPieces'), path: '/pieces', roles: ['COMPTABLE', 'MAGASINIER'] },
+                { title: t('nav.catalogue'), path: '/pieces/catalogue', roles: ['COMPTABLE', 'MAGASINIER'] },
+                { title: t('nav.stockMovements'), path: '/pieces/stock', roles: ['MAGASINIER'] },
             ]
         },
         {
-            title: 'Maintenances',
+            title: t('nav.maintenances'),
             icon: WrenchScrewdriverIcon,
             roles: ['ADMIN', 'TECHNICIEN'],
             children: [
-                { title: 'Planning', path: '/maintenances/planning', roles: ['TECHNICIEN'] },
-                { title: 'Mes interventions', path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
-                { title: 'À venir', path: '/maintenances/a-venir', roles: ['TECHNICIEN'] },
-                { title: 'En retard', path: '/maintenances/en-retard', roles: ['TECHNICIEN'] },
+                { title: t('nav.planning'), path: '/maintenances/planning', roles: ['TECHNICIEN'] },
+                { title: t('nav.myMaintenances'), path: '/maintenances/mes-maintenances', roles: ['TECHNICIEN'] },
+                { title: t('nav.upcoming'), path: '/maintenances/a-venir', roles: ['TECHNICIEN'] },
+                { title: t('nav.late'), path: '/maintenances/en-retard', roles: ['TECHNICIEN'] },
             ]
         },
         {
-            title: 'Validations',
+            title: t('nav.validations'),
             icon: CheckCircleIcon,
             roles: ['ADMIN', 'DG', 'COMPTABLE', 'CAISSE'],
             children: [
-                { title: 'En attente', path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE'] },
-                { title: 'Historique', path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: t('nav.pending'), path: '/validations', roles: ['DG', 'COMPTABLE', 'CAISSE'] },
+                { title: t('nav.history'), path: '/validations/historique', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
             ]
         },
         {
-            title: 'Amortissements',
+            title: t('nav.amortizations'),
             icon: ChartBarIcon,
             roles: ['ADMIN', 'COMPTABLE'],
             children: [
-                { title: 'Historique', path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
-                { title: 'Calculateur', path: '/amortissements/nouveau', roles: ['COMPTABLE'] },
-                { title: 'Écritures comptables', path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
-                { title: 'Configuration des règles', path: '/amortissements/regles', roles: ['COMPTABLE'] },
+                { title: t('nav.history'), path: '/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
+                { title: t('nav.calculator'), path: '/amortissements/nouveau', roles: ['COMPTABLE'] },
+                { title: t('nav.entries'), path: '/amortissements/ecritures', roles: ['COMPTABLE'] },
+                { title: t('nav.rules'), path: '/amortissements/regles', roles: ['COMPTABLE'] },
             ]
         },
         {
-            title: 'Rapports',
+            title: t('nav.reports'),
             icon: DocumentTextIcon,
             roles: ['ADMIN', 'DG', 'COMPTABLE'],
             children: [
-                { title: 'Rapport financier', path: '/rapports/financiers', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-                { title: 'Rapport technique', path: '/rapports/techniques', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
-                { title: 'Amortissements', path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
+                { title: t('nav.financial'), path: '/rapports/financiers', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: t('nav.technical'), path: '/rapports/techniques', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
+                { title: t('nav.history'), path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
             ]
         },
         {
-            title: 'IA Décision',
-             icon: () => <span className="text-lg">🤖</span>,
+            title: t('nav.ia'),
+            icon: () => <span className="text-lg">🤖</span>,
             roles: ['ADMIN', 'DG', 'COMPTABLE'],
             children: [
-                { title: 'Aide à la décision', path: '/ia/aide-decision', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-                { title: 'Analyse du parc', path: '/ia/analyse-parc', roles: ['ADMIN', 'DG'] },
-                { title: 'Assistant IA', path: '/ia/assistant', roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'] },
-                { title: 'Prédictions pannes', path: '/ia/predictions', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
-                { title: 'Scanner une pièce', path: '/ia/scan-piece', roles: ['TECHNICIEN'] },
+                { title: t('nav.iaHelp'), path: '/ia/aide-decision', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: t('nav.iaAnalysis'), path: '/ia/analyse-parc', roles: ['ADMIN', 'DG'] },
+                { title: t('nav.iaAssistant'), path: '/ia/assistant', roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'] },
+                { title: t('nav.iaPredictions'), path: '/ia/predictions', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
+                { title: t('nav.scan'), path: '/ia/scan-piece', roles: ['TECHNICIEN'] },
             ]
         },
-        { title: 'Audit', path: '/audit/journal-audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
-        { title: 'Paramètres', path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
+        { title: t('nav.audit'), path: '/audit/journal-audit', icon: EyeIcon, roles: ['ADMIN', 'DG'] },
+        { title: t('nav.settings'), path: '/parametres', icon: Cog6ToothIcon, roles: ['ADMIN'] },
     ];
 
     const toggleMenu = (index) => {

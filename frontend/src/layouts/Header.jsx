@@ -1,26 +1,25 @@
+// frontend/src/components/layout/Header.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { notificationsService } from '../services/notifications'; // ✅ Service de notifications
+import { useLanguage } from '../context/LanguageContext';
+import { notificationsService } from '../services/notifications';
 import {
   BellIcon,
-  UserCircleIcon,
   ChevronDownIcon,
   ArrowRightOnRectangleIcon,
   UserIcon,
   Cog6ToothIcon,
-  CheckCircleIcon // ✅ Icône pour marquer comme lu
+  CheckCircleIcon
 } from '@heroicons/react/24/outline';
 
 const Header = ({ onMenuToggle }) => {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   
-  // États pour l'UI
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  
-  // ✅ États pour les notifications réelles
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
@@ -28,7 +27,6 @@ const Header = ({ onMenuToggle }) => {
   const menuRef = useRef(null);
   const notifRef = useRef(null);
 
-  // 1. Fermeture des menus au clic extérieur
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -42,19 +40,16 @@ const Header = ({ onMenuToggle }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 2. ✅ Récupération des notifications et Polling (toutes les 30s)
   const fetchNotifications = async () => {
-    if (!user) return; // Si pas connecté, on ne charge rien
+    if (!user) return;
     try {
-      // Récupérer le compteur
       const count = await notificationsService.getUnreadCount();
       setUnreadCount(count);
       
-      // Si le menu est ouvert ou qu'il y a des nouveautés, on charge la liste
       if (showNotifications || count > notifications.length) {
         setLoadingNotifs(true);
         const data = await notificationsService.getAll();
-        setNotifications(data.slice(0, 5)); // On garde les 5 plus récentes pour le header
+        setNotifications(data.slice(0, 5));
         setLoadingNotifs(false);
       }
     } catch (err) {
@@ -64,11 +59,10 @@ const Header = ({ onMenuToggle }) => {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // Polling 30s
+    const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [user, showNotifications]);
 
-  // 3. Actions
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -79,15 +73,12 @@ const Header = ({ onMenuToggle }) => {
     else window.dispatchEvent(new CustomEvent('toggle-sidebar'));
   };
 
-  // ✅ Marquer une notification comme lue
   const handleMarkAsRead = async (id, lien_action) => {
     try {
       await notificationsService.markAsRead(id);
-      // Mise à jour locale immédiate pour la fluidité
       setNotifications(prev => prev.map(n => n.id_notification === id ? { ...n, est_lu: true } : n));
       setUnreadCount(prev => Math.max(0, prev - 1));
       
-      // Redirection si lien présent
       if (lien_action) {
         setShowNotifications(false);
         navigate(lien_action);
@@ -97,7 +88,6 @@ const Header = ({ onMenuToggle }) => {
     }
   };
 
-  // ✅ Marquer TOUT comme lu
   const handleMarkAllAsRead = async () => {
     try {
       await notificationsService.markAllAsRead();
@@ -108,7 +98,6 @@ const Header = ({ onMenuToggle }) => {
     }
   };
 
-  // Helpers User
   const getInitials = () => {
     const prenom = user?.prenom || '';
     const nom = user?.nom || '';
@@ -124,6 +113,7 @@ const Header = ({ onMenuToggle }) => {
       'COMPTABLE': 'bg-green-100 text-green-800',
       'TECHNICIEN': 'bg-orange-100 text-orange-800',
       'CAISSE': 'bg-cyan-100 text-cyan-800',
+      'MAGASINIER': 'bg-teal-100 text-teal-800'
     };
     return colors[roleUpper] || 'bg-gray-100 text-gray-800';
   };
@@ -137,11 +127,11 @@ const Header = ({ onMenuToggle }) => {
       'COMPTABLE': 'Comptable',
       'TECHNICIEN': 'Technicien',
       'CAISSE': 'Caisse',
+      'MAGASINIER': 'Magasinier'
     };
     return labels[roleUpper] || roleUpper;
   };
 
-  // Formatage date simple
   const formatTime = (dateString) => {
     if (!dateString) return "À l'instant";
     const date = new Date(dateString);
@@ -175,12 +165,12 @@ const Header = ({ onMenuToggle }) => {
         {/* Actions droite */}
         <div className="flex items-center gap-2 md:gap-4">
           
-          {/* ✅ BLOC NOTIFICATIONS CORRIGÉ */}
+          {/* Notifications */}
           <div ref={notifRef} className="relative">
             <button
               onClick={() => setShowNotifications(!showNotifications)}
               className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors"
-              aria-label="Notifications"
+              aria-label={t('header.notifications')}
             >
               <BellIcon className="w-6 h-6 text-gray-600" />
               {unreadCount > 0 && (
@@ -193,24 +183,24 @@ const Header = ({ onMenuToggle }) => {
             {showNotifications && (
               <div className="absolute right-0 mt-2 w-80 md:w-96 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top-right transition-all">
                 <div className="flex justify-between items-center px-4 py-3 border-b border-gray-100 bg-gray-50">
-                  <h4 className="font-semibold text-gray-900">Notifications</h4>
+                  <h4 className="font-semibold text-gray-900">{t('header.notifications')}</h4>
                   {unreadCount > 0 && (
                     <button 
                       onClick={handleMarkAllAsRead}
                       className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
                     >
-                      <CheckCircleIcon className="w-3 h-3" /> Tout marquer lu
+                      <CheckCircleIcon className="w-3 h-3" /> {t('header.markAllRead')}
                     </button>
                   )}
                 </div>
                 
                 <div className="max-h-96 overflow-y-auto bg-white">
                   {loadingNotifs ? (
-                    <div className="p-6 text-center text-gray-400 text-sm">Chargement...</div>
+                    <div className="p-6 text-center text-gray-400 text-sm">{t('common.loading')}</div>
                   ) : notifications.length === 0 ? (
                     <div className="px-4 py-8 text-center">
                       <BellIcon className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                      <p className="text-sm text-gray-500">Aucune notification</p>
+                      <p className="text-sm text-gray-500">{t('header.noNotifications')}</p>
                     </div>
                   ) : (
                     notifications.map((notif) => (
@@ -219,7 +209,6 @@ const Header = ({ onMenuToggle }) => {
                         onClick={() => handleMarkAsRead(notif.id_notification, notif.lien_action)}
                         className={`px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-blue-50 transition-colors relative group ${!notif.est_lu ? 'bg-blue-50/30' : ''}`}
                       >
-                        {/* Point bleu si non lu */}
                         {!notif.est_lu && <span className="absolute left-1 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>}
                         
                         <div className={`pl-2 ${!notif.est_lu ? '' : 'opacity-80'}`}>
@@ -233,7 +222,7 @@ const Header = ({ onMenuToggle }) => {
                 </div>
                 
                 <div className="p-2 text-center border-t bg-gray-50 hover:bg-gray-100 cursor-pointer transition" onClick={() => navigate('/notifications')}>
-                  <span className="text-xs text-blue-600 font-medium">Voir tout l'historique →</span>
+                  <span className="text-xs text-blue-600 font-medium">{t('header.viewAll')} →</span>
                 </div>
               </div>
             )}
@@ -275,14 +264,14 @@ const Header = ({ onMenuToggle }) => {
                     className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
                   >
                     <UserIcon className="w-4 h-4 text-gray-400" />
-                    Mon profil
+                    {t('header.profile')}
                   </button>
                   <button
                     onClick={() => { setShowUserMenu(false); navigate('/parametres'); }}
                     className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
                   >
                     <Cog6ToothIcon className="w-4 h-4 text-gray-400" />
-                    Paramètres
+                    {t('header.settings')}
                   </button>
                   <hr className="my-1 border-gray-100" />
                   <button
@@ -290,7 +279,7 @@ const Header = ({ onMenuToggle }) => {
                     className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
                   >
                     <ArrowRightOnRectangleIcon className="w-4 h-4" />
-                    Déconnexion
+                    {t('header.logout')}
                   </button>
                 </div>
               </div>
@@ -301,4 +290,5 @@ const Header = ({ onMenuToggle }) => {
     </header>
   );
 };
+
 export default Header;

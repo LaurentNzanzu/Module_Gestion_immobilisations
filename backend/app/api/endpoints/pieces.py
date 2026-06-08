@@ -1,10 +1,11 @@
 # backend/app/api/endpoints/pieces.py
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from ...core.database import get_db
 from ...schemas.piece_rechange import PieceRechangeCreate, PieceRechangeUpdate, PieceRechangeResponse
 from ...services.piece_service import PieceService
+from ...services.audit_service import AuditService
 from ...core.security import get_current_user
 from ...models.utilisateur import Utilisateur
 
@@ -14,12 +15,42 @@ def check_piece_permission(user: Utilisateur, action: str) -> bool:
     if not user:
         return False
     role = user.role.nom.upper() if user.role else "USER"
-    if role in ["ADMIN", "DG", "COMPTABLE"]:
+    if role in ["ADMIN", "DG", "COMPTABLE","MAGASINIER"]:
         return True
     return action == "view"
 
 
-# ========== ROUTES FIXES (SANS PARAMÈTRE DYNAMIQUE) ==========
+@router.post("/", response_model=PieceRechangeResponse, status_code=status.HTTP_201_CREATED)
+async def create_piece(
+    data: PieceRechangeCreate,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
+):
+    if not check_piece_permission(current_user, "create"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    service = PieceService(db)
+    audit_service = AuditService(db)
+    
+    piece = service.create_piece(data)
+    
+    # Enregistrer l'audit
+    audit_service.log_create(
+        user_id=current_user.id,
+        table_name="pieces_rechange",
+        record_id=piece.id_piece,
+        new_values={
+            "numero_serie": piece.numero_serie,
+            "designation": piece.designation,
+            "prix_achat": piece.prix_achat,
+            "compatible_avec": piece.compatible_avec.value if piece.compatible_avec else None
+        },
+        request=request
+    )
+    
+    return piece
+
 
 @router.get("/recherche", response_model=PieceRechangeResponse)
 async def rechercher_par_designation(
@@ -27,7 +58,6 @@ async def rechercher_par_designation(
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """Recherche une pièce par désignation (recherche partielle)"""
     if not check_piece_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     
@@ -49,7 +79,6 @@ async def rechercher_par_numero_serie(
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """Recherche une pièce par numéro de série (scan)"""
     if not check_piece_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     
@@ -64,8 +93,6 @@ async def rechercher_par_numero_serie(
     
     return piece
 
-
-# ========== ROUTES AVEC PARAMÈTRES DYNAMIQUES ==========
 
 @router.get("/", response_model=List[PieceRechangeResponse])
 async def get_pieces(
@@ -87,7 +114,6 @@ async def get_piece(
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(get_current_user)
 ):
-    """Récupère une pièce par son ID (doit être après les routes fixes)"""
     if not check_piece_permission(current_user, "view"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
     service = PieceService(db)
@@ -102,12 +128,76 @@ async def update_piece(
     piece_id: int,
     data: PieceRechangeUpdate,
     db: Session = Depends(get_db),
-    current_user: Utilisateur = Depends(get_current_user)
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
 ):
     if not check_piece_permission(current_user, "update"):
         raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
     service = PieceService(db)
+    audit_service = AuditService(db)
+    
+    # Récupérer l'ancienne pièce
+    old_piece = service.get_piece(piece_id)
+    if not old_piece:
+        raise HTTPException(status_code=404, detail="Pièce non trouvée")
+    
     piece = service.update_piece(piece_id, data)
     if not piece:
         raise HTTPException(status_code=404, detail="Pièce non trouvée")
+    
+    # Enregistrer l'audit
+    audit_service.log_update(
+        user_id=current_user.id,
+        table_name="pieces_rechange",
+        record_id=piece_id,
+        old_values={
+            "designation": old_piece.designation,
+            "prix_achat": old_piece.prix_achat,
+            "stock_actuel": old_piece.stock_actuel,
+            "stock_minimum": old_piece.stock_minimum
+        },
+        new_values={
+            "designation": piece.designation,
+            "prix_achat": piece.prix_achat,
+            "stock_actuel": piece.stock_actuel,
+            "stock_minimum": piece.stock_minimum
+        },
+        request=request
+    )
+    
     return piece
+
+
+@router.delete("/{piece_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_piece(
+    piece_id: int,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user),
+    request: Request = None
+):
+    if not check_piece_permission(current_user, "delete"):
+        raise HTTPException(status_code=403, detail="Permissions insuffisantes")
+    
+    service = PieceService(db)
+    audit_service = AuditService(db)
+    
+    # Récupérer la pièce avant suppression
+    piece = service.get_piece(piece_id)
+    if not piece:
+        raise HTTPException(status_code=404, detail="Pièce non trouvée")
+    
+    # Enregistrer l'audit
+    audit_service.log_delete(
+        user_id=current_user.id,
+        table_name="pieces_rechange",
+        record_id=piece_id,
+        old_values={
+            "numero_serie": piece.numero_serie,
+            "designation": piece.designation
+        },
+        request=request
+    )
+    
+    if not service.delete_piece(piece_id):
+        raise HTTPException(status_code=404, detail="Pièce non trouvée")

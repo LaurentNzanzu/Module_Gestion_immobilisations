@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 
 // Context Providers
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 
 // Layouts et pages
 import LoginPage from './pages/LoginPage';
@@ -30,7 +31,7 @@ import ListePieces from './components/pieces/ListePieces';
 import GestionStockPieces from './components/pieces/GestionStockPieces';
 import NouveauBesoin from './components/besoins/NouveauBesoin';
 import FicheBesoin from './components/besoins/FicheBesoin';
-import ScanPiece from './components/pieces/ScanPiece'; 
+import ScanPiece from './components/pieces/ScanPiece';
 
 // Phase 5 - Maintenances
 import PlanningMaintenance from './components/maintenances/PlanningMaintenance';
@@ -74,6 +75,7 @@ import GestionUtilisateurs from './components/utilisateurs/GestionUtilisateurs';
 import ExportRapport from './components/rapports/ExportRapport';
 import RapportsFinanciers from './components/rapports/RapportsFinanciers';
 import RapportsTechniques from './components/rapports/RapportsTechniques';
+
 //phase 13 ia 
 import AideDecision from './components/ia/AideDecision';
 import IADecisionWidget from './components/dashboard/widgets/IADecisionWidget';
@@ -83,112 +85,114 @@ import AssistantPage from './pages/AssistantPage';
 //phase 14 - prints pdf
 import PrintFicheBien from './components/prints/PrintFicheBien';
 
-
+//parametres
+import Profil from './components/profil/Profil';
+import Parametres from './components/parametres/Parametres';
 
 function App() {
   return (
     <Router>
       <AuthProvider>
-        {/* ❌ DashboardProvider supprimé */}
-        <Routes>
-          {/* Routes publiques */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        <LanguageProvider>
+          <Routes>
+            {/* Routes publiques */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-          {/* Routes protégées */}
-          <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/dashboard" replace />} />
+            {/* Routes protégées */}
+            <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+              <Route index element={<Navigate to="/dashboard" replace />} />
 
-            {/* PHASE 10: DASHBOARD */}
-            <Route path="dashboard" element={<Dashboard />} />
+              {/* PHASE 10: DASHBOARD */}
+              <Route path="dashboard" element={<Dashboard />} />
 
-            {/* PHASE 2: BIENS */}
-            <Route path="biens" element={<ListeBiens />} />
-            <Route path="biens/nouveau" element={<NouveauBien />} />
-            <Route path="biens/:id" element={<FicheBien />} />
-            <Route path="biens/:id/edit" element={<EditBien />} />
+              {/* PHASE 2: BIENS */}
+              <Route path="biens" element={<ListeBiens />} />
+              <Route path="biens/nouveau" element={<NouveauBien />} />
+              <Route path="biens/:id" element={<FicheBien />} />
+              <Route path="biens/:id/edit" element={<EditBien />} />
 
-            {/* PHASE 4: PANNES & BESOINS */}
-            <Route path="pannes" element={<ListePannes />} />
-            <Route path="pannes/declarer" element={<DeclarationPanne />} />
-            <Route path="pannes/mes-pannes" element={<MesPannes />} />
-            <Route path="pannes/:id" element={<FichePanne />} />
-            <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
-            <Route path="scan" element={<ScanPiece />} />
+              {/* PHASE 4: PANNES & BESOINS */}
+              <Route path="pannes" element={<ListePannes />} />
+              <Route path="pannes/declarer" element={<DeclarationPanne />} />
+              <Route path="pannes/mes-pannes" element={<MesPannes />} />
+              <Route path="pannes/:id" element={<FichePanne />} />
+              <Route path="pannes/:id/pieces" element={<PiecesRemplacees />} />
+              <Route path="scan" element={<ScanPiece />} />
+              
+              <Route path="besoins/nouveau" element={<NouveauBesoin />} />
+              <Route path="besoins/:id" element={<FicheBesoin />} />
 
-            
-            <Route path="besoins/nouveau" element={<NouveauBesoin />} />
-            <Route path="besoins/:id" element={<FicheBesoin />} />
+              {/* PHASE 4: PIÈCES */}
+              <Route path="pieces" element={<GestionPieces />} />
+              <Route path="pieces/catalogue" element={<ListePieces />} />
+              <Route path="pieces/stock" element={<GestionStockPieces />} />
 
-            {/* PHASE 4: PIÈCES */}
-            <Route path="pieces" element={<GestionPieces />} />
-            <Route path="pieces/catalogue" element={<ListePieces />} />
-            <Route path="pieces/stock" element={<GestionStockPieces />} />
+              {/* PHASE 5: MAINTENANCES */}
+              <Route path="maintenances" element={<PlanningMaintenance />} />
+              <Route path="maintenances/planning" element={<PlanningMaintenance />} />
+              <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
+              <Route path="maintenances/liste" element={<ListeMaintenances />} />
+              <Route path="maintenances/alertes" element={<AlertesMaintenance />} />
+              <Route path="maintenances/:id" element={<FicheMaintenance />} />
+              <Route path="maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
+              <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
+              <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
 
-            {/* PHASE 5: MAINTENANCES */}
-            <Route path="maintenances" element={<PlanningMaintenance />} />
-            <Route path="maintenances/planning" element={<PlanningMaintenance />} />
-            <Route path="maintenances/nouveau" element={<NouvelleMaintenance />} />
-            <Route path="maintenances/liste" element={<ListeMaintenances />} />
-            <Route path="maintenances/alertes" element={<AlertesMaintenance />} />
-            <Route path="maintenances/:id" element={<FicheMaintenance />} />
-            <Route path="maintenances/mes-maintenances" element={<PlanningMaintenance filter="mes" />} />
-            <Route path="maintenances/a-venir" element={<PlanningMaintenance filter="a-venir" />} />
-            <Route path="maintenances/en-retard" element={<PlanningMaintenance filter="en-retard" />} />
+              {/* PHASE 6: VALIDATIONS */}
+              <Route path="validations" element={<ValidationsEnAttente />} />
+              <Route path="validations/:id" element={<FicheValidation />} />
+              <Route path="validations/historique" element={<HistoriqueValidations />} />
 
-            {/* PHASE 6: VALIDATIONS */}
-            <Route path="validations" element={<ValidationsEnAttente />} />
-            <Route path="validations/:id" element={<FicheValidation />} />
-            <Route path="validations/historique" element={<HistoriqueValidations />} />
+              {/* PHASE 7: AMORTISSEMENTS */}
+              <Route path="amortissements" element={<ListeAmortissements />} />
+              <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
+              <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
+              <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
+              <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
+              <Route path="amortissements/fiche/:id" element={<FicheAmortissement />} />
 
-            {/* PHASE 7: AMORTISSEMENTS */}
-            <Route path="amortissements" element={<ListeAmortissements />} />
-            <Route path="amortissements/nouveau" element={<CalculAmortissement />} />
-            <Route path="amortissements/tableau/:id" element={<TableauAmortissement />} />
-            <Route path="amortissements/ecritures" element={<EcrituresComptables />} />
-            <Route path="amortissements/regles" element={<GestionReglesAmortissement />} />
-            <Route path="amortissements/fiche/:id" element={<FicheAmortissement />} />
+              {/* PHASE 8: MOUVEMENTS */}
+              <Route path="mouvements/:id" element={<FicheMouvement />} />
+              <Route path="mouvements/historique" element={<HistoriqueMouvements />} />
+              <Route path="mouvements/liste" element={<ListeMouvements />} />
+              <Route path="mouvements/nouveau" element={<NouveauMouvement />} />
+              
+              {/* PHASE 9: NOTIFICATIONS */}
+              <Route path="notifications" element={<Notifications />} />
 
-            {/* PHASE 8: MOUVEMENTS */}
-            <Route path="mouvements/:id" element={<FicheMouvement />} />
-            <Route path="mouvements/historique" element={<HistoriqueMouvements />} />
-            <Route path="mouvements/liste" element={<ListeMouvements />} />
-            <Route path="mouvements/nouveau" element={<NouveauMouvement />} />
-            
-            {/* PHASE 9: NOTIFICATIONS */}
-            <Route path="notifications" element={<Notifications />} />
+              {/* PHASE 11: JOURNAL D'AUDIT */}
+              <Route path="audit/journal-audit" element={<JournalAudit />} />
+              <Route path="audit/fiche-audit" element={<JournalAudit />} />
+              <Route path="audit/historique" element={<JournalAudit />} />
 
-            {/* PHASE 11: JOURNAL D'AUDIT */}
-            <Route path="audit/journal-audit" element={<JournalAudit />} />
-            <Route path="audit/fiche-audit" element={<JournalAudit />} />
-            <Route path="audit/historique" element={<JournalAudit />} />
+              {/* GESTION UTILISATEURS */}
+              <Route path="utilisateurs" element={<GestionUtilisateurs />} />
 
-            
-            {/* GESTION UTILISATEURS */}
-            <Route path="utilisateurs" element={<GestionUtilisateurs />} />
+              {/* PHASE 12: RAPPORTS & STATISTIQUES */}
+              <Route path="rapports" element={<ExportRapport />} />
+              <Route path="rapports/financiers" element={<RapportsFinanciers />} />
+              <Route path="rapports/techniques" element={<RapportsTechniques />} />
+              
+              {/* PHASE 13: IA DECISION */}
+              <Route path="ia/aide-decision" element={<AideDecision />} />  
+              <Route path="ia/alertes-achat" element={<AlertesAchatPage />} />
+              <Route path="ia/assistant" element={<AssistantPage />} />
+              
+              {/* PHASE 14: PRINTS PDF */}
+              <Route path="prints/fiche-bien/:id" element={<PrintFicheBien />} />
+              
+              {/* Paramètres */}
+              <Route path="profil" element={<Profil />} />
+              <Route path="parametres" element={<Parametres />} />
+            </Route>
 
-            {/* PHASE 12: RAPPORTS & STATISTIQUES */}
-            <Route path="rapports" element={<ExportRapport />} />
-            <Route path="rapports/financiers" element={<RapportsFinanciers />} />
-            <Route path="rapports/techniques" element={<RapportsTechniques />} />
-            {/*phase 13 ia decision*/}
-            <Route path="ia/aide-decision" element={<AideDecision />} />  
-            <Route path="ia/alertes-achat" element={<AlertesAchatPage />} />
-            <Route path="ia/assistant" element={<AssistantPage />} />
-            {/* PHASE 14: PRINTS PDF */}
-            <Route path="prints/fiche-bien/:id" element={<PrintFicheBien />} />
-            
-            
-            
-
-
-          </Route>
-
-          {/* 404 */}
-          <Route path="*" element={<Navigate to="/unauthorized" replace />} />
-        </Routes>
+            {/* 404 */}
+            <Route path="*" element={<Navigate to="/unauthorized" replace />} />
+          </Routes>
+        </LanguageProvider>
       </AuthProvider>
     </Router>
   );

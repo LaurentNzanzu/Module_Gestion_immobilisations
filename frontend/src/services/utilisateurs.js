@@ -31,6 +31,11 @@ export const utilisateursService = {
         const response = await api.delete(`/utilisateurs/${id}`);
         return response.data;
     },
+     
+    changePassword: async (data) => {
+        const response = await api.put('/auth/me/password', data);
+        return response.data;
+    },
     
     toggleActif: async (id, estActif) => {
         const response = await api.patch(`/utilisateurs/${id}/toggle-actif`);
