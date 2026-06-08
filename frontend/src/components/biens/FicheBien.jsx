@@ -4,13 +4,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
     Box, Paper, Typography, Grid, Chip, Divider, Button,
     IconButton, Tooltip, Alert, CircularProgress, Tabs, Tab,
-    Card, CardContent, CardHeader, Avatar, LinearProgress
+    Card, CardContent, CardHeader, Avatar, LinearProgress,
+    Dialog, DialogTitle, DialogContent, DialogActions
 } from '@mui/material';
 import {
     ArrowBack, Edit, Delete, QrCode, History, Warning,
     CheckCircle, Build, AccountBalance, CalendarToday,
     LocationOn, AttachMoney, Info, PieChart, DirectionsCar,
-    Print
+    Print, Calculate
 } from '@mui/icons-material';
 import { biensService } from '../../services/biens';
 import { useAuth } from '../../hooks/useAuth';
@@ -21,6 +22,7 @@ import ConfirmDialog from '../common/ConfirmDialog';
 import ComposantsList from '../composants/ComposantsList';
 import AnalyseComposantsPreview from '../composants/AnalyseComposantsPreview';
 import HistoriqueMouvements from '../mouvements/HistoriqueMouvements';
+import CalculAmortissement from '../amortissements/CalculAmortissement';
 import etatsService from '../../services/etats';
 
 // Helper pour vérifier si une valeur est valide
@@ -31,7 +33,7 @@ const hasValidValue = (value) => {
 const FicheBien = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { user, hasPermission, canCreateMouvementType } = useAuth();
+    const { user, hasPermission, canCreateMouvementType, hasRole } = useAuth();
     
     const [bien, setBien] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -40,6 +42,10 @@ const FicheBien = () => {
     const [activeTab, setActiveTab] = useState(0);
     const [qrDialogOpen, setQrDialogOpen] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState({ open: false });
+    
+    // État pour le modal d'amortissement
+    const [showAmortissementModal, setShowAmortissementModal] = useState(false);
+    const [amortissementSuccess, setAmortissementSuccess] = useState(false);
 
     useEffect(() => {
         fetchBien();
@@ -72,7 +78,7 @@ const FicheBien = () => {
 
     const handleTabChange = (_, newValue) => setActiveTab(newValue);
     
-    // ✅ Impression via l'API backend
+    // Impression via l'API backend
     const handlePrintFiche = async () => {
         if (!bien || !bien.id_bien) {
             setError('Impossible d\'imprimer : données du bien non disponibles');
@@ -88,6 +94,36 @@ const FicheBien = () => {
         } finally {
             setPrinting(false);
         }
+    };
+
+    // ✅ Vérifie si l'utilisateur peut calculer l'amortissement
+    const canCalculateAmortissement = () => {
+        // Le comptable, l'admin et le DG peuvent calculer l'amortissement
+        return hasRole('COMPTABLE') || hasRole('ADMIN') || hasRole('DG');
+    };
+
+    // ✅ Ouverture du modal d'amortissement
+    const handleOpenAmortissement = () => {
+        setShowAmortissementModal(true);
+    };
+
+    // ✅ Fermeture du modal d'amortissement
+    const handleCloseAmortissement = () => {
+        setShowAmortissementModal(false);
+        if (amortissementSuccess) {
+            setAmortissementSuccess(false);
+            // Optionnel: recharger les données du bien si nécessaire
+            fetchBien();
+        }
+    };
+
+    // ✅ Callback après succès du calcul d'amortissement
+    const handleAmortissementSuccess = () => {
+        setAmortissementSuccess(true);
+        setTimeout(() => {
+            setShowAmortissementModal(false);
+            setAmortissementSuccess(false);
+        }, 1500);
     };
     
     const getEtatInfo = (etat) => {
@@ -206,6 +242,29 @@ const FicheBien = () => {
 
     return (
         <Box sx={{ p: 3 }}>
+            {/* Modal de calcul d'amortissement */}
+            <Dialog 
+                open={showAmortissementModal} 
+                onClose={handleCloseAmortissement}
+                maxWidth="md"
+                fullWidth
+            >
+                <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
+                    Calculer l'amortissement - {bien.marque || bien.fabricant} {bien.modele}
+                </DialogTitle>
+                <DialogContent sx={{ p: 0 }}>
+                    <CalculAmortissement 
+                        bienId={parseInt(id)} 
+                        onSuccess={handleAmortissementSuccess}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseAmortissement} color="inherit">
+                        Fermer
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* En-tête */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
                 <IconButton onClick={() => navigate('/biens')} size="small">
@@ -220,6 +279,17 @@ const FicheBien = () => {
                     </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 1 }}>
+                    {/* ✅ Bouton Calculer l'amortissement - visible uniquement pour COMPTABLE, ADMIN, DG */}
+                    {canCalculateAmortissement() && (
+                        <Tooltip title="Calculer l'amortissement">
+                            <IconButton 
+                                onClick={handleOpenAmortissement} 
+                                color="secondary"
+                            >
+                                <Calculate />
+                            </IconButton>
+                        </Tooltip>
+                    )}
                     <Tooltip title="QR Code">
                         <IconButton onClick={() => setQrDialogOpen(true)} color="primary">
                             <QrCode />
@@ -534,6 +604,20 @@ const FicheBien = () => {
                                     + Nouveau mouvement
                                 </Button>
                             </Grid>
+                            {/* ✅ Bouton Calculer l'amortissement dans la colonne droite également (optionnel mais visible) */}
+                            {canCalculateAmortissement() && (
+                                <Grid item xs={12} sx={{ mt: 1 }}>
+                                    <Button
+                                        variant="contained"
+                                        fullWidth
+                                        startIcon={<Calculate />}
+                                        onClick={handleOpenAmortissement}
+                                        sx={{ bgcolor: '#ff9800', '&:hover': { bgcolor: '#f57c00' } }}
+                                    >
+                                        Calculer l'amortissement
+                                    </Button>
+                                </Grid>
+                            )}
                         </Grid>
                     </Paper>
                 </Grid>
