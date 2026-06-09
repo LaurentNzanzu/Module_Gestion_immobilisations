@@ -69,8 +69,8 @@ const GestionPieces = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    // Validation du numéro de série (uniquement chiffres)
-    if (!/^\d+$/.test(formData.numero_serie)) {
+    // Validation du numéro de série UNIQUEMENT s'il est renseigné
+    if (formData.numero_serie && !/^\d+$/.test(formData.numero_serie)) {
       setError('Le numéro de série doit contenir uniquement des chiffres');
       return;
     }
@@ -83,6 +83,11 @@ const GestionPieces = () => {
         stock_actuel: parseInt(formData.stock_actuel),
         stock_minimum: parseInt(formData.stock_minimum),
       };
+
+      // Pour l'édition, ne pas envoyer numero_serie s'il est vide
+      if (!editingPiece && !payload.numero_serie) {
+        delete payload.numero_serie; // Le backend le générera automatiquement
+      }
 
       if (editingPiece) {
         await piecesService.update(editingPiece.id_piece, payload);
@@ -99,7 +104,6 @@ const GestionPieces = () => {
       setError(err.response?.data?.detail || 'Erreur lors de l\'enregistrement');
     }
   };
-
   const handleDelete = async (id) => {
     try {
       await piecesService.delete(id);

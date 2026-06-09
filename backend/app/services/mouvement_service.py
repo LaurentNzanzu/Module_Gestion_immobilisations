@@ -10,6 +10,7 @@ from ..models.utilisateur import Utilisateur
 
 # ✅ Imports des schemas
 from ..schemas.mouvement import MouvementCreate, MouvementUpdate
+from .notification_trigger_service import NotificationTriggerService
 
 
 class MouvementService:
@@ -43,6 +44,7 @@ class MouvementService:
                     f"Veuillez d'abord résoudre la panne ou terminer la maintenance."
                 )
         
+        
         # 3. Créer le mouvement avec id_utilisateur sécurisé (règle 3)
         mouvement = MouvementBien(
             id_bien=data.id_bien,
@@ -70,6 +72,11 @@ class MouvementService:
         
         self.db.commit()
         self.db.refresh(mouvement)
+
+        # 3. Règle 4: Notifications pour CESSION/SORTIE
+        if data.type_mouvement in [TypeMouvementEnum.CESSION, TypeMouvementEnum.SORTIE]:
+            trigger_service = NotificationTriggerService(self.db)
+            trigger_service.notifier_mouvement(mouvement)
         
         # TODO: Intégration Phase 7 - Générer écriture comptable pour CESSION
         # if data.type_mouvement == TypeMouvementEnum.CESSION:

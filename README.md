@@ -180,3 +180,38 @@ text
 8. **Structure du projet** : arborescence simplifiée pour se repérer.
 
 Vous pouvez maintenant **remplacer le contenu de votre `README.md`** par celui-ci. Votre projet sera prêt à être partagé et exécuté en quelques minutes par n’importe quel développeur.
+
+** les nouveaut ajout dans la base de donnees 
+-- Ajouter tous les nouveaux types à l'enum
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'ALERTE_FIN_ECHANCE_MAINTENANCE';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'ALERTE_VNC_ZERO';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'RAPPEL_AMORTISSEMENT_MANQUANT';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'DECISION_IA_HEALTH_SCORE';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'DECISION_IA_STRATEGIQUE';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'DECISION_IA_ACHAT';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'MOUVEMENT_CREE';
+ALTER TYPE typenotificationenum ADD VALUE IF NOT EXISTS 'AMORTISSEMENT_CALCULE';
+
+
+//////////////////////////////////////////
+-- 1. Créer la table de liaison
+CREATE TABLE IF NOT EXISTS notification_user (
+    id_notification INTEGER NOT NULL REFERENCES notifications(id_notification) ON DELETE CASCADE,
+    id_utilisateur INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    est_lu BOOLEAN DEFAULT FALSE,
+    date_lecture TIMESTAMP WITH TIME ZONE,
+    PRIMARY KEY (id_notification, id_utilisateur)
+);
+
+-- 2. Migrer les données existantes
+-- Pour chaque notification existante, ajouter une entrée dans notification_user
+INSERT INTO notification_user (id_notification, id_utilisateur, est_lu, date_lecture)
+SELECT 
+    n.id_notification,
+    n.id_utilisateur,
+    n.est_lu,
+    CASE WHEN n.est_lu THEN n.date_creation ELSE NULL END
+FROM notifications n;
+
+-- 3. Supprimer l'ancienne colonne id_utilisateur
+ALTER TABLE notifications DROP COLUMN id_utilisateur;

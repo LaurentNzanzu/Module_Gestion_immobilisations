@@ -1,5 +1,5 @@
-// services/utilisateurs.js
-import api from './api'; // suppose que vous avez une instance axios
+// frontend/src/services/utilisateurs.js
+import api from './api';
 
 export const utilisateursService = {
     // Récupérer tous les utilisateurs
@@ -32,12 +32,37 @@ export const utilisateursService = {
         return response.data;
     },
      
+    // ✅ CHANGER LE MOT DE PASSE (avec vérification de l'ancien)
     changePassword: async (data) => {
-        const response = await api.put('/auth/me/password', data);
+        // Le backend attend { ancien_mot_de_passe, nouveau_mot_de_passe }
+        const response = await api.put('/auth/me/password', {
+            ancien_mot_de_passe: data.ancien_mot_de_passe,
+            nouveau_mot_de_passe: data.nouveau_mot_de_passe
+        });
         return response.data;
     },
     
-    toggleActif: async (id, estActif) => {
+    // ✅ RÉINITIALISER LE MOT DE PASSE (mot de passe oublié)
+    forgotPassword: async (email) => {
+        const response = await api.post('/auth/forgot-password', { email });
+        return response.data;
+    },
+    
+    // ✅ RÉINITIALISER LE MOT DE PASSE AVEC TOKEN
+    resetPassword: async (token, nouveau_mot_de_passe) => {
+        const response = await api.post('/auth/reset-password', { 
+            token, 
+            nouveau_mot_de_passe 
+        });
+        return response.data;
+    },
+    
+    verifyResetToken: async (token) => {
+        const response = await api.get(`/auth/verify-token/${token}`);
+        return response.data;
+    },
+    
+    toggleActif: async (id) => {
         const response = await api.patch(`/utilisateurs/${id}/toggle-actif`);
         return response.data;
     }

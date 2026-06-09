@@ -16,6 +16,8 @@ class UtilisateurBase(BaseModel):
     prenom: str
     telephone: Optional[str] = None
 
+    
+
 
 class UtilisateurCreate(UtilisateurBase):
     """Schéma pour la création d'un nouvel utilisateur"""
@@ -91,3 +93,4 @@ class UtilisateurProfilUpdate(BaseModel):
         if v and len(v) < 6:
             raise ValueError("Le mot de passe doit contenir au moins 6 caractères")
         return v
+    

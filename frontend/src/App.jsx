@@ -75,6 +75,7 @@ import GestionUtilisateurs from './components/utilisateurs/GestionUtilisateurs';
 import ExportRapport from './components/rapports/ExportRapport';
 import RapportsFinanciers from './components/rapports/RapportsFinanciers';
 import RapportsTechniques from './components/rapports/RapportsTechniques';
+import RapportsAmortissements from './components/rapports/RapportsAmortissements';
 
 //phase 13 ia 
 import AideDecision from './components/ia/AideDecision';
@@ -175,6 +176,7 @@ function App() {
               <Route path="rapports" element={<ExportRapport />} />
               <Route path="rapports/financiers" element={<RapportsFinanciers />} />
               <Route path="rapports/techniques" element={<RapportsTechniques />} />
+              <Route path="rapports/amortissements" element={<RapportsAmortissements />} />
               
               {/* PHASE 13: IA DECISION */}
               <Route path="ia/aide-decision" element={<AideDecision />} />  

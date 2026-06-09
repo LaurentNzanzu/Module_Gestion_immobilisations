@@ -59,14 +59,10 @@ class Utilisateur(Base):
         lazy="select"
     )
     # Relation vers Notification (notifications reçues par cet utilisateur)
-    notifications = relationship(
-        "Notification",
-        back_populates="destinataire",
-        foreign_keys="[Notification.id_utilisateur]",
-        cascade="all, delete-orphan",
-        lazy="select"
-    )
+    
     decisions_ia = relationship("DecisionIA", back_populates="utilisateur", cascade="all, delete-orphan")
+
+    notifications = relationship("Notification", secondary="notification_user", back_populates="destinataires")
 
     # === Méthodes utilitaires ===
     def __repr__(self):

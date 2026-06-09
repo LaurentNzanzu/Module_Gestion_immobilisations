@@ -1,13 +1,15 @@
+# backend/app/services/notification_service.py
 import smtplib
 import logging
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Optional, Union
 from datetime import datetime, timezone
 
-from ..models.notification import Notification, TypeNotificationEnum
+from ..models.notification import Notification, TypeNotificationEnum, notification_user
 from ..models.utilisateur import Utilisateur
+from ..models.role import Role
 from ..core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -16,29 +18,69 @@ class NotificationService:
     def __init__(self, db: Session):
         self.db = db
 
-    def envoyer_notification(self, id_destinataire: int, type_notif: TypeNotificationEnum,
-                             titre: str, contenu: str, lien: Optional[str] = None) -> Notification:
-        # 1. Enregistrement en base
+    def envoyer_notification(
+        self, 
+        ids_destinataires: List[int],  # Changé: liste d'IDs au lieu d'un seul
+        type_notif: TypeNotificationEnum,
+        titre: str, 
+        contenu: str, 
+        lien: Optional[str] = None
+    ) -> Notification:
+        """
+        Envoie une notification à plusieurs utilisateurs.
+        Une seule notification en base, liée à plusieurs utilisateurs.
+        """
+        # 1. Créer une seule notification
         notif = Notification(
-            id_utilisateur=id_destinataire,
             type_notification=type_notif,
             titre=titre,
             contenu=contenu,
             lien_action=lien,
-            est_lu=False,
             date_creation=datetime.now(timezone.utc)
         )
         self.db.add(notif)
+        self.db.flush()  # Pour obtenir l'ID
+        
+        # 2. Lier la notification aux destinataires
+        for id_dest in ids_destinataires:
+            self.db.execute(
+                notification_user.insert().values(
+                    id_notification=notif.id_notification,
+                    id_utilisateur=id_dest,
+                    est_lu=False,
+                    date_lecture=None
+                )
+            )
+        
         self.db.commit()
         self.db.refresh(notif)
-
-        # 2. Envoi Email (Try/Except pour ne jamais bloquer l'app)
-        self._envoyer_email(id_destinataire, titre, contenu, lien)
+        
+        # 3. Envoi email (non bloquant)
+        for id_dest in ids_destinataires:
+            self._envoyer_email(id_dest, titre, contenu, lien)
+        
         return notif
 
+    def envoyer_notification_par_role(
+        self,
+        role_nom: str,
+        type_notif: TypeNotificationEnum,
+        titre: str,
+        contenu: str,
+        lien: Optional[str] = None
+    ) -> Optional[Notification]:
+        """Envoie une notification à tous les utilisateurs d'un rôle donné"""
+        users = self.db.query(Utilisateur).join(Role).filter(Role.nom == role_nom.upper()).all()
+        if not users:
+            return None
+        
+        ids_destinataires = [user.id for user in users]
+        return self.envoyer_notification(ids_destinataires, type_notif, titre, contenu, lien)
+
     def _envoyer_email(self, id_destinataire: int, titre: str, contenu: str, lien: Optional[str]):
+        """Envoi d'email (non bloquant)"""
         if not all([settings.SMTP_USER, settings.SMTP_PASSWORD, settings.MAIL_FROM]):
-            logger.debug("SMTP non configuré. Notification DB créée uniquement.")
+            logger.debug("SMTP non configuré.")
             return
 
         try:
@@ -49,7 +91,7 @@ class NotificationService:
             msg = MIMEMultipart()
             msg["From"] = settings.MAIL_FROM
             msg["To"] = user.email
-            msg["Subject"] = f"[Gestion Biens] {titre}"
+            msg["Subject"] = f"[OKAPI] {titre}"
             
             body = f"{contenu}\n\nPour plus de détails, consultez votre tableau de bord."
             if lien:
@@ -66,35 +108,60 @@ class NotificationService:
             logger.error(f"Échec envoi email SMTP: {e}")
 
     def get_non_lues_count(self, id_utilisateur: int) -> int:
-        # ✅ CORRECTION : Notification.id_utilisateur au lieu de Notification.id
-        return self.db.query(Notification).filter(
-            Notification.id_utilisateur == id_utilisateur,
-            Notification.est_lu == False
-        ).count()
+        """Compte les notifications non lues pour un utilisateur"""
+        result = self.db.execute(
+            notification_user.select().where(
+                notification_user.c.id_utilisateur == id_utilisateur,
+                notification_user.c.est_lu == False
+            )
+        )
+        return len(list(result))
 
-    def marquer_comme_lue(self, id_notification: int, id_utilisateur: int) -> Optional[Notification]:
-        # ✅ CORRECTION : id_utilisateur au lieu de id
-        notif = self.db.query(Notification).filter(
-            Notification.id_notification == id_notification,
-            Notification.id_utilisateur == id_utilisateur
-        ).first()
-        if notif:
-            notif.est_lu = True
-            self.db.commit()
-            self.db.refresh(notif)
-        return notif
+    def get_notifications_by_user(self, id_utilisateur: int, limit: int = 50) -> List[Notification]:
+        """Récupère les notifications d'un utilisateur"""
+        result = self.db.execute(
+            notification_user.select()
+            .where(notification_user.c.id_utilisateur == id_utilisateur)
+            .order_by(notification_user.c.date_lecture.desc().nullsfirst())
+            .limit(limit)
+        )
+        notification_ids = [row.id_notification for row in result]
+        
+        return self.db.query(Notification).filter(
+            Notification.id_notification.in_(notification_ids)
+        ).order_by(Notification.date_creation.desc()).all()
+
+    def get_all_notifications_for_admin(self, limit: int = 100) -> List[Notification]:
+        """Récupère toutes les notifications (pour ADMIN/DG)"""
+        return self.db.query(Notification).order_by(
+            Notification.date_creation.desc()
+        ).limit(limit).all()
+
+    def marquer_comme_lue(self, id_notification: int, id_utilisateur: int) -> bool:
+        """Marque une notification comme lue pour un utilisateur spécifique"""
+        result = self.db.execute(
+            notification_user.update()
+            .where(
+                notification_user.c.id_notification == id_notification,
+                notification_user.c.id_utilisateur == id_utilisateur
+            )
+            .values(est_lu=True, date_lecture=datetime.now(timezone.utc))
+        )
+        self.db.commit()
+        return result.rowcount > 0
 
     def marquer_tout_comme_lu(self, id_utilisateur: int) -> int:
-        # ✅ CORRECTION : Notification.id_utilisateur au lieu de Notification.id
-        count = self.db.query(Notification).filter(
-            Notification.id_utilisateur == id_utilisateur,
-            Notification.est_lu == False
-        ).update({"est_lu": True}, synchronize_session=False)
+        """Marque toutes les notifications d'un utilisateur comme lues"""
+        result = self.db.execute(
+            notification_user.update()
+            .where(
+                notification_user.c.id_utilisateur == id_utilisateur,
+                notification_user.c.est_lu == False
+            )
+            .values(est_lu=True, date_lecture=datetime.now(timezone.utc))
+        )
         self.db.commit()
-        return count
+        return result.rowcount
 
     def get_historique(self, id_utilisateur: int, limit: int = 50) -> List[Notification]:
-        # ✅ CORRECTION : Notification.id_utilisateur au lieu de Notification.id
-        return self.db.query(Notification).filter(
-            Notification.id_utilisateur == id_utilisateur
-        ).order_by(Notification.date_creation.desc()).limit(limit).all()
+        return self.get_notifications_by_user(id_utilisateur, limit)

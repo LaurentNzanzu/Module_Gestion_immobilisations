@@ -2,6 +2,7 @@
 from sqlalchemy.orm import Session
 from typing import Optional, List
 import re
+from datetime import datetime
 from ..models.piece_rechange import PieceRechange, TypeCompatible
 from ..schemas.piece_rechange import PieceRechangeCreate, PieceRechangeUpdate
 
@@ -10,26 +11,40 @@ class PieceService:
         self.db = db
 
     def _generate_serie_number(self) -> str:
-        """Génère un numéro de série unique au format SERIE + 8 chiffres"""
-        last_piece = self.db.query(PieceRechange).order_by(PieceRechange.id_piece.desc()).first()
+        """
+        Génère un numéro de série unique au format AAAAMMJJNN
+        - AAAA: année sur 4 chiffres
+        - MM: mois sur 2 chiffres
+        - JJ: jour sur 2 chiffres
+        - NN: numéro séquentiel sur 2 chiffres (01, 02, ...)
+        Exemple: 2026060901 pour le 09/06/2026, première pièce du jour
+        """
+        now = datetime.now()
+        date_prefix = now.strftime("%Y%m%d")  # AAAAMMJJ
         
-        if last_piece and last_piece.numero_serie:
-            numbers = re.findall(r'\d+', last_piece.numero_serie)
-            if numbers:
-                last_num = int(numbers[0])
-                new_num = last_num + 1
-            else:
-                new_num = 1
-        else:
-            new_num = 1
+        # Récupérer toutes les pièces créées aujourd'hui
+        today_start = datetime(now.year, now.month, now.day, 0, 0, 0)
+        today_pieces = self.db.query(PieceRechange).filter(
+            PieceRechange.date_creation >= today_start
+        ).count()
         
-        return f"SERIE{str(new_num).zfill(8)}"
+        # Calculer le numéro séquentiel (commence à 1)
+        sequential_num = today_pieces + 1
+        
+        # Formater sur 2 chiffres (01, 02, ..., 99)
+        return f"{date_prefix}{str(sequential_num).zfill(2)}"
 
     def create_piece(self, data: PieceRechangeCreate) -> PieceRechange:
         piece_data = data.model_dump()
         
-        if not piece_data.get('numero_serie'):
+        # Si l'utilisateur n'a pas fourni de numéro de série ou si c'est vide
+        if not piece_data.get('numero_serie') or piece_data.get('numero_serie').strip() == '':
             piece_data['numero_serie'] = self._generate_serie_number()
+        else:
+            # Vérifier que le numéro saisi est unique
+            existing = self.get_piece_by_serie(piece_data['numero_serie'])
+            if existing:
+                raise ValueError(f"Le numéro de série {piece_data['numero_serie']} existe déjà")
         
         piece = PieceRechange(**piece_data)
         self.db.add(piece)
@@ -47,13 +62,20 @@ class PieceService:
         query = self.db.query(PieceRechange)
         if est_active is not None:
             query = query.filter(PieceRechange.est_active == est_active)
-        return query.offset(skip).limit(limit).all()
+        return query.order_by(PieceRechange.date_creation.desc()).offset(skip).limit(limit).all()
 
     def update_piece(self, id_piece: int, data: PieceRechangeUpdate) -> Optional[PieceRechange]:
         piece = self.get_piece(id_piece)
         if not piece:
             return None
         update_data = data.model_dump(exclude_unset=True)
+        
+        # Si on essaie de modifier le numéro de série, vérifier l'unicité
+        if 'numero_serie' in update_data and update_data['numero_serie'] != piece.numero_serie:
+            existing = self.get_piece_by_serie(update_data['numero_serie'])
+            if existing and existing.id_piece != id_piece:
+                raise ValueError(f"Le numéro de série {update_data['numero_serie']} existe déjà")
+        
         for field, value in update_data.items():
             setattr(piece, field, value)
         self.db.commit()
@@ -74,7 +96,6 @@ class PieceService:
             PieceRechange.stock_actuel < PieceRechange.stock_minimum
         ).all()
 
-    # Recherche par numéro de série (exact)
     def rechercher_par_numero_serie(self, numero_serie: str) -> Optional[PieceRechange]:
         if not numero_serie:
             return None
@@ -82,7 +103,6 @@ class PieceService:
             PieceRechange.numero_serie == numero_serie
         ).first()
 
-    # Recherche par désignation (première correspondance)
     def rechercher_par_designation(self, designation: str) -> Optional[PieceRechange]:
         if not designation:
             return None

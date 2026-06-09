@@ -8,6 +8,7 @@ from ..models.bien import Bien
 from ..models.composant import Composant
 from ..schemas.amortissement import AmortissementCreate, PlanAmortissementRow
 from ..schemas.amortissement import MethodeEnum 
+from .notification_trigger_service import NotificationTriggerService
 from sqlalchemy import func
 
 class AmortissementService:
@@ -339,6 +340,11 @@ class AmortissementService:
         self.db.add(amortissement)
         self.db.commit()
         self.db.refresh(amortissement)
+        
+        # Notifications pour création d'amortissement
+        trigger_service = NotificationTriggerService(self.db)
+        trigger_service.notifier_amortissement_calcule(amortissement)
+
         return amortissement
 
     def get_historique_par_bien(self, id_bien: int) -> List[Amortissement]:

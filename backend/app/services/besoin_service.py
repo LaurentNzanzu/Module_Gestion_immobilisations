@@ -1,3 +1,4 @@
+# backend/app/services/besoin_service.py
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func as sa_func
 from typing import Optional, List
@@ -7,11 +8,16 @@ from ..models.besoin import Besoin, StatutBesoin
 from ..models.ligne_besoin import LigneBesoin
 from ..models.piece_rechange import PieceRechange
 from ..models.panne import Panne, StatutPanne
+from ..models.utilisateur import Utilisateur
+from ..models.role import Role
 from ..schemas.besoin import BesoinCreate, BesoinUpdate
+from ..services.notification_service import NotificationService
+from ..models.notification import TypeNotificationEnum
 
 class BesoinService:
     def __init__(self, db: Session):
         self.db = db
+        self.notification_service = NotificationService(db)
 
     def _generer_numero_demande(self) -> str:
         annee = datetime.utcnow().year
@@ -51,6 +57,9 @@ class BesoinService:
         besoin.montant_total = total
         self.db.commit()
         
+        # 🆕 ENVOYER LES NOTIFICATIONS APRÈS CRÉATION
+        self._envoyer_notifications_besoin_cree(besoin)
+        
         besoin = self.db.query(Besoin).options(
             joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
         ).filter(Besoin.id_besoin == besoin.id_besoin).first()
@@ -61,6 +70,31 @@ class BesoinService:
 
         return besoin
 
+    def _envoyer_notifications_besoin_cree(self, besoin: Besoin):
+        """Envoie une notification unique aux DG, Comptable et Caisse"""
+        try:
+            # Récupérer les IDs des utilisateurs par rôle
+            dg_users = self.db.query(Utilisateur.id).join(Role).filter(Role.nom == "DG").all()
+            comptable_users = self.db.query(Utilisateur.id).join(Role).filter(Role.nom == "COMPTABLE").all()
+            caisse_users = self.db.query(Utilisateur.id).join(Role).filter(Role.nom == "CAISSE").all()
+            
+            ids_destinataires = [u.id for u in dg_users + comptable_users + caisse_users]
+            
+            titre = f"📋 Nouvelle demande de besoin - {besoin.numero_demande}"
+            contenu = f"Le technicien a soumis la demande {besoin.numero_demande} d'un montant de {besoin.montant_total:,.0f} FCFA. Veuillez valider."
+            lien = f"/validations/{besoin.id_besoin}"
+            
+            # Une seule notification pour tous
+            self.notification_service.envoyer_notification(
+                ids_destinataires=ids_destinataires,
+                type_notif=TypeNotificationEnum.BESOIN_CREE,
+                titre=titre,
+                contenu=contenu,
+                lien=lien
+            )
+            print(f"✅ Notification unique envoyée à {len(ids_destinataires)} utilisateur(s)")
+        except Exception as e:
+            print(f"❌ Erreur envoi notification: {e}")
     def get_besoin(self, id_besoin: int) -> Optional[Besoin]:
         return self.db.query(Besoin).options(
             joinedload(Besoin.lignes).joinedload(LigneBesoin.piece)
@@ -147,16 +181,6 @@ class BesoinService:
     def ajouter_ligne(self, id_besoin: int, id_piece: int, quantite: int) -> Besoin:
         """
         Ajoute une ligne à un besoin existant (ou met à jour la quantité si déjà présente).
-        
-        Logique:
-        1. Vérifier que le besoin existe
-        2. Vérifier que le statut est BROUILLON
-        3. Vérifier que la pièce existe et est active
-        4. Vérifier que la quantité > 0
-        5. Si ligne existe déjà: quantite += nouvelle_quantite
-        6. Sinon: créer nouvelle ligne
-        7. Recalculer montant_total du besoin
-        8. Retourner besoin avec lignes
         """
         # 1. Vérifier que le besoin existe
         besoin = self.db.query(Besoin).filter(Besoin.id_besoin == id_besoin).first()

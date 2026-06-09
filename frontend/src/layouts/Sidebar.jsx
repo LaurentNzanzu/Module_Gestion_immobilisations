@@ -74,7 +74,7 @@ const Sidebar = () => {
             icon: TagIcon,
             roles: ['ADMIN', 'DG', 'COMPTABLE', 'MAGASINIER'],
             children: [
-                { title: t('nav.addPieces'), path: '/pieces', roles: ['COMPTABLE', 'MAGASINIER'] },
+                { title: t('nav.addPieces'), path: '/pieces', roles: ['MAGASINIER'] },
                 { title: t('nav.catalogue'), path: '/pieces/catalogue', roles: ['COMPTABLE', 'MAGASINIER'] },
                 { title: t('nav.stockMovements'), path: '/pieces/stock', roles: ['MAGASINIER'] },
             ]
@@ -117,7 +117,7 @@ const Sidebar = () => {
             children: [
                 { title: t('nav.financial'), path: '/rapports/financiers', roles: ['ADMIN', 'DG', 'COMPTABLE'] },
                 { title: t('nav.technical'), path: '/rapports/techniques', roles: ['ADMIN', 'DG', 'COMPTABLE', 'TECHNICIEN'] },
-                { title: t('nav.history'), path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
+                { title: t('nav.amortissements'), path: '/rapports/amortissements', roles: ['ADMIN', 'COMPTABLE'] },
             ]
         },
         {

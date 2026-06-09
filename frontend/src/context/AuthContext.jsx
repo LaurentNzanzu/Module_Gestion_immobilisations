@@ -1,3 +1,4 @@
+// frontend/src/context/AuthContext.jsx
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import authService from '../services/auth';
 
@@ -77,7 +78,7 @@ export const AuthProvider = ({ children }) => {
             
             setUser(userData);
             setAuthenticated(true);
-            return { success: true };
+            return { success: true, user: userData };
         }
         return result;
     };
@@ -87,6 +88,26 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         setAuthenticated(false);
         localStorage.clear();
+    };
+
+    // ✅ AJOUTER CETTE FONCTION - Met à jour l'utilisateur courant
+    const updateUser = async () => {
+        try {
+            const result = await authService.getCurrentUser();
+            if (result.success && result.data) {
+                const userData = {
+                    ...result.data,
+                    roles: normalizeRoles(result.data)
+                };
+                setUser(userData);
+                localStorage.setItem('user', JSON.stringify(userData));
+                return userData;
+            }
+            return null;
+        } catch (err) {
+            console.error('Erreur mise à jour utilisateur:', err);
+            throw err;
+        }
     };
 
     const hasRole = (role) => {
@@ -156,19 +177,14 @@ export const AuthProvider = ({ children }) => {
             'delete_amortissement': hasAnyRole(['ADMIN', 'DG']),
             'write_ecriture_comptable': hasAnyRole(['COMPTABLE', 'ADMIN']),
 
-            // === ✅ PHASE 8: MOUVEMENTS DES BIENS ===
-            // Vue globale
+            // === PHASE 8: MOUVEMENTS DES BIENS ===
             'view_mouvement': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
             'view_all_mouvements': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
-            
-            // Création par type de mouvement
             'create_mouvement_transfert': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
             'create_mouvement_affectation': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
             'create_mouvement_retour': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
             'create_mouvement_cession': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
             'create_mouvement_sortie': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
-            
-            // Édition/Suppression
             'edit_mouvement': hasAnyRole(['ADMIN', 'DG']),
             'delete_mouvement': hasAnyRole(['ADMIN', 'DG']),
 
@@ -199,10 +215,11 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout: handleLogout,
+        updateUser, 
         hasRole,
         hasAnyRole,
         hasPermission,
-        canCreateMouvementType, // ✅ Nouveau helper pour les mouvements
+        canCreateMouvementType,
         checkAuth
     };
 

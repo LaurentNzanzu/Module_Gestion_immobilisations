@@ -12,7 +12,9 @@ import {
     CheckBadgeIcon,
     PencilSquareIcon,
     CheckCircleIcon,
-    XCircleIcon
+    XCircleIcon,
+    EyeIcon,
+    EyeSlashIcon
 } from '@heroicons/react/24/outline';
 
 const Profil = () => {
@@ -20,6 +22,9 @@ const Profil = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    const [showOldPassword, setShowOldPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [formData, setFormData] = useState({
         prenom: '',
         nom: '',
@@ -51,6 +56,11 @@ const Profil = () => {
 
     const handlePasswordChange = (e) => {
         setPasswordData({ ...passwordData, [e.target.name]: e.target.value });
+        
+        // Effacer le message d'erreur quand l'utilisateur commence à taper
+        if (message.type === 'error') {
+            setMessage({ type: '', text: '' });
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -61,7 +71,6 @@ const Profil = () => {
         try {
             const response = await utilisateursService.update(user.id, formData);
             if (response) {
-                // Mettre à jour le contexte utilisateur
                 await updateUser();
                 setMessage({ type: 'success', text: 'Profil mis à jour avec succès !' });
                 setIsEditing(false);
@@ -69,35 +78,80 @@ const Profil = () => {
             }
         } catch (error) {
             console.error('Erreur mise à jour profil:', error);
-            setMessage({ type: 'error', text: error.response?.data?.detail || 'Erreur lors de la mise à jour' });
+            let errorMessage = 'Erreur lors de la mise à jour';
+            if (error.response?.data?.detail) {
+                if (typeof error.response.data.detail === 'string') {
+                    errorMessage = error.response.data.detail;
+                } else if (Array.isArray(error.response.data.detail)) {
+                    errorMessage = error.response.data.detail.map(d => d.msg).join(', ');
+                }
+            }
+            setMessage({ type: 'error', text: errorMessage });
         } finally {
             setLoading(false);
         }
     };
 
+    // ✅ CORRECTION : Fonction pour changer le mot de passe
     const handlePasswordSubmit = async (e) => {
         e.preventDefault();
+        
+        // Validation des champs
+        if (!passwordData.ancien_mot_de_passe) {
+            setMessage({ type: 'error', text: 'Veuillez entrer votre ancien mot de passe' });
+            return;
+        }
+        
+        if (!passwordData.nouveau_mot_de_passe) {
+            setMessage({ type: 'error', text: 'Veuillez entrer un nouveau mot de passe' });
+            return;
+        }
+        
         if (passwordData.nouveau_mot_de_passe !== passwordData.confirmation_mot_de_passe) {
             setMessage({ type: 'error', text: 'Les nouveaux mots de passe ne correspondent pas' });
             return;
         }
         
+        if (passwordData.nouveau_mot_de_passe.length < 6) {
+            setMessage({ type: 'error', text: 'Le mot de passe doit contenir au moins 6 caractères' });
+            return;
+        }
+        
+        if (passwordData.nouveau_mot_de_passe === passwordData.ancien_mot_de_passe) {
+            setMessage({ type: 'error', text: 'Le nouveau mot de passe doit être différent de l\'ancien' });
+            return;
+        }
+        
         setLoading(true);
         try {
+            // Appel API avec le bon format
             await utilisateursService.changePassword({
                 ancien_mot_de_passe: passwordData.ancien_mot_de_passe,
                 nouveau_mot_de_passe: passwordData.nouveau_mot_de_passe
             });
+            
             setMessage({ type: 'success', text: 'Mot de passe modifié avec succès !' });
+            
+            // Réinitialiser le formulaire
             setPasswordData({
                 ancien_mot_de_passe: '',
                 nouveau_mot_de_passe: '',
                 confirmation_mot_de_passe: ''
             });
             setShowPasswordForm(false);
+            
             setTimeout(() => setMessage({ type: '', text: '' }), 3000);
         } catch (error) {
-            setMessage({ type: 'error', text: error.response?.data?.detail || 'Erreur lors du changement de mot de passe' });
+            console.error('Erreur changement mot de passe:', error);
+            let errorMessage = 'Erreur lors du changement de mot de passe';
+            if (error.response?.data?.detail) {
+                if (typeof error.response.data.detail === 'string') {
+                    errorMessage = error.response.data.detail;
+                } else if (Array.isArray(error.response.data.detail)) {
+                    errorMessage = error.response.data.detail.map(d => d.msg).join(', ');
+                }
+            }
+            setMessage({ type: 'error', text: errorMessage });
         } finally {
             setLoading(false);
         }
@@ -142,9 +196,14 @@ const Profil = () => {
 
             {message.text && (
                 <div className={`mb-4 p-3 rounded-lg flex items-center gap-2 ${
-                    message.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'
+                    message.type === 'success' 
+                        ? 'bg-green-50 text-green-700 border border-green-200' 
+                        : 'bg-red-50 text-red-700 border border-red-200'
                 }`}>
-                    {message.type === 'success' ? <CheckCircleIcon className="w-5 h-5" /> : <XCircleIcon className="w-5 h-5" />}
+                    {message.type === 'success' 
+                        ? <CheckCircleIcon className="w-5 h-5" /> 
+                        : <XCircleIcon className="w-5 h-5" />
+                    }
                     {message.text}
                 </div>
             )}
@@ -167,8 +226,8 @@ const Profil = () => {
                     </div>
                 </div>
 
-                {/* Formulaire d'informations personnelles */}
-                <div className="p-6">
+                {/* Informations personnelles */}
+                <div className="p-6 border-b border-gray-100">
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
                             <UserIcon className="w-5 h-5 text-gray-500" />
@@ -227,8 +286,7 @@ const Profil = () => {
                                     type="email"
                                     name="email"
                                     value={formData.email}
-                                    onChange={handleChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
                                     disabled
                                 />
                                 <p className="text-xs text-gray-400 mt-1">L'email ne peut pas être modifié</p>
@@ -277,7 +335,7 @@ const Profil = () => {
                 </div>
 
                 {/* Section changement de mot de passe */}
-                <div className="border-t border-gray-100 p-6">
+                <div className="p-6">
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
                             <CheckBadgeIcon className="w-5 h-5 text-gray-500" />
@@ -297,39 +355,67 @@ const Profil = () => {
                         <form onSubmit={handlePasswordSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Ancien mot de passe</label>
-                                <input
-                                    type="password"
-                                    name="ancien_mot_de_passe"
-                                    value={passwordData.ancien_mot_de_passe}
-                                    onChange={handlePasswordChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    required
-                                />
+                                <div className="relative">
+                                    <input
+                                        type={showOldPassword ? "text" : "password"}
+                                        name="ancien_mot_de_passe"
+                                        value={passwordData.ancien_mot_de_passe}
+                                        onChange={handlePasswordChange}
+                                        className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowOldPassword(!showOldPassword)}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                    >
+                                        {showOldPassword ? <EyeSlashIcon className="w-4 h-4 text-gray-400" /> : <EyeIcon className="w-4 h-4 text-gray-400" />}
+                                    </button>
+                                </div>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Nouveau mot de passe</label>
-                                <input
-                                    type="password"
-                                    name="nouveau_mot_de_passe"
-                                    value={passwordData.nouveau_mot_de_passe}
-                                    onChange={handlePasswordChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    required
-                                    minLength={6}
-                                />
+                                <div className="relative">
+                                    <input
+                                        type={showNewPassword ? "text" : "password"}
+                                        name="nouveau_mot_de_passe"
+                                        value={passwordData.nouveau_mot_de_passe}
+                                        onChange={handlePasswordChange}
+                                        className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                        required
+                                        minLength={6}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                    >
+                                        {showNewPassword ? <EyeSlashIcon className="w-4 h-4 text-gray-400" /> : <EyeIcon className="w-4 h-4 text-gray-400" />}
+                                    </button>
+                                </div>
+                                <p className="text-xs text-gray-400 mt-1">Minimum 6 caractères</p>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Confirmer le nouveau mot de passe</label>
-                                <input
-                                    type="password"
-                                    name="confirmation_mot_de_passe"
-                                    value={passwordData.confirmation_mot_de_passe}
-                                    onChange={handlePasswordChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    required
-                                />
+                                <div className="relative">
+                                    <input
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        name="confirmation_mot_de_passe"
+                                        value={passwordData.confirmation_mot_de_passe}
+                                        onChange={handlePasswordChange}
+                                        className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                    >
+                                        {showConfirmPassword ? <EyeSlashIcon className="w-4 h-4 text-gray-400" /> : <EyeIcon className="w-4 h-4 text-gray-400" />}
+                                    </button>
+                                </div>
                             </div>
-                            <div className="flex justify-end gap-3">
+                            <div className="flex justify-end gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -339,15 +425,16 @@ const Profil = () => {
                                             nouveau_mot_de_passe: '',
                                             confirmation_mot_de_passe: ''
                                         });
+                                        setMessage({ type: '', text: '' });
                                     }}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition"
                                 >
                                     Annuler
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition"
                                 >
                                     {loading ? 'Changement...' : 'Changer le mot de passe'}
                                 </button>
