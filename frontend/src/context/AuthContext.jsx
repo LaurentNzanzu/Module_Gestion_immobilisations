@@ -180,11 +180,11 @@ export const AuthProvider = ({ children }) => {
             // === PHASE 8: MOUVEMENTS DES BIENS ===
             'view_mouvement': hasAnyRole(['TECHNICIEN', 'COMPTABLE', 'ADMIN', 'DG']),
             'view_all_mouvements': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
-            'create_mouvement_transfert': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
-            'create_mouvement_affectation': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
-            'create_mouvement_retour': hasAnyRole(['TECHNICIEN', 'ADMIN', 'DG']),
-            'create_mouvement_cession': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
-            'create_mouvement_sortie': hasAnyRole(['COMPTABLE', 'ADMIN', 'DG']),
+            'create_mouvement_transfert': hasAnyRole(['COMPTABLE']),
+            'create_mouvement_affectation': hasAnyRole(['COMPTABLE']),
+            'create_mouvement_retour': hasAnyRole(['TECHNICIEN']),
+            'create_mouvement_cession': hasAnyRole(['COMPTABLE']),
+            'create_mouvement_sortie': hasAnyRole(['COMPTABLE', 'TECHNICIEN']),
             'edit_mouvement': hasAnyRole(['ADMIN', 'DG']),
             'delete_mouvement': hasAnyRole(['ADMIN', 'DG']),
 

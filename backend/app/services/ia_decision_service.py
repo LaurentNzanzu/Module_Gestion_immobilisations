@@ -1,5 +1,8 @@
-# backend/app/services/ia_decision_service.py
 import logging
+from ..models.role import Role
+from ..models.utilisateur import Utilisateur
+from ..services.notification_service import NotificationService
+from ..models.notification import TypeNotificationEnum
 from sqlalchemy.orm import Session
 from typing import Dict, List, Any, Optional
 from datetime import datetime, timedelta
@@ -27,6 +30,7 @@ SEUIL_REMPLACEMENT = getattr(settings, 'SEUIL_REMPLACEMENT', 0.85)
 class IADecisionService:
     def __init__(self, db: Session):
         self.db = db
+        self.notification_service = NotificationService(db)
 
     def _round(self, value: float) -> float:
         return float(Decimal(str(value)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
@@ -120,6 +124,32 @@ class IADecisionService:
             "recommandation": recommandation,
             "date_analyse": datetime.utcnow().isoformat()
         }
+
+        # 🆕 NOTIFICATION: Health Score critique
+        if current_user_id and score_final < 70:
+            try:
+                # Envoyer aux DG et COMPTABLE
+                destinataires = self.db.query(Utilisateur).join(Role).filter(
+                    Role.nom.in_(["DG", "COMPTABLE"])
+                ).all()
+                
+                if score_final < 50:
+                    titre = f"🚨 Alerte critique - {bien_id}"
+                    contenu = f"Health Score: {score_final}/100. Remplacement immédiat recommandé."
+                else:
+                    titre = f"⚠️ Bien critique - {bien_id}"
+                    contenu = f"Health Score: {score_final}/100. Intervention dans les 6 mois."
+                
+                self.notification_service.envoyer_notification(
+                    ids_destinataires=[d.id for d in destinataires],
+                    type_notif=TypeNotificationEnum.DECISION_IA_HEALTH_SCORE,
+                    titre=titre,
+                    contenu=contenu,
+                    lien=f"/ia/health-score/{bien_id}"
+                )
+            except Exception as e:
+                logger.error(f"Erreur notification Health Score: {e}")
+
 
         if current_user_id:
             try:

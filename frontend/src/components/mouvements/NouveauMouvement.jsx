@@ -4,7 +4,7 @@ import { mouvementsService } from '../../services/mouvements';
 import { biensService } from '../../services/biens';
 import { useAuth } from '../../hooks/useAuth';
 
-// Définition des options avec des icônes plus explicites
+// ✅ DÉFINITION DES TYPES AVEC RÔLES AUTORISÉS (selon le tableau)
 const TYPE_OPTIONS = [
     { value: 'TRANSFERT', label: '🔄 Transfert', description: 'Changement de localisation', color: 'bg-blue-50 text-blue-700 border-blue-200' },
     { value: 'SORTIE', label: '📤 Sortie', description: 'Sortie temporaire du parc', color: 'bg-orange-50 text-orange-700 border-orange-200' },
@@ -13,11 +13,19 @@ const TYPE_OPTIONS = [
     { value: 'RETOUR', label: '↩️ Retour', description: 'Retour au parc après sortie', color: 'bg-green-50 text-green-700 border-green-200' }
 ];
 
+// ✅ TABLEAU DES PERMISSIONS PAR RÔLE
+const TYPES_PAR_ROLE = {
+    'ADMIN':      ['TRANSFERT', 'SORTIE', 'CESSION', 'AFFECTATION', 'RETOUR'],
+    'DG':         ['TRANSFERT', 'SORTIE', 'CESSION', 'AFFECTATION', 'RETOUR'],
+    'COMPTABLE':  ['TRANSFERT', 'SORTIE', 'CESSION', 'AFFECTATION'],  // ❌ Pas RETOUR
+    'TECHNICIEN': ['TRANSFERT', 'SORTIE', 'AFFECTATION', 'RETOUR'],   // ❌ Pas CESSION
+};
+
 const NouveauMouvement = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const bienIdFromUrl = searchParams.get('bien_id');
-    const { user } = useAuth();
+    const { user, hasRole } = useAuth();
 
     const [formData, setFormData] = useState({
         id_bien: bienIdFromUrl || '',
@@ -36,14 +44,16 @@ const NouveauMouvement = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [searchResults, setSearchResults] = useState([]);
 
-    // Filtre des types selon le rôle (Assurez-vous que le rôle correspond bien aux valeurs)
+    // ✅ FILTRAGE DES TYPES SELON LE RÔLE DE L'UTILISATEUR
     const allowedTypes = React.useMemo(() => {
-        const role = user?.role?.nom?.toUpperCase();
-        // Ajout de 'ADMINISTRATEUR' au cas où votre DB utilise ce terme
-        if (['ADMIN', 'DG', 'ADMINISTRATEUR'].includes(role)) return TYPE_OPTIONS;
-        if (role === 'COMPTABLE') return TYPE_OPTIONS.filter(t => ['CESSION', 'SORTIE'].includes(t.value));
-        if (role === 'TECHNICIEN') return TYPE_OPTIONS.filter(t => ['TRANSFERT', 'AFFECTATION', 'RETOUR'].includes(t.value));
-        return TYPE_OPTIONS; // Fallback: tout afficher pour éviter l'écran vide
+        if (!user || !user.roles || !Array.isArray(user.roles)) return [];
+
+        // Déterminer le rôle principal
+        const userRole = user.roles.find(r => TYPES_PAR_ROLE[r]) || 'USER';
+        const typesAutorises = TYPES_PAR_ROLE[userRole] || [];
+
+        // Filtrer TYPE_OPTIONS pour ne garder que les types autorisés
+        return TYPE_OPTIONS.filter(type => typesAutorises.includes(type.value));
     }, [user]);
 
     useEffect(() => {
@@ -70,12 +80,17 @@ const NouveauMouvement = () => {
         }
     };
 
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
+
         if (!formData.id_bien || !formData.type_mouvement || !formData.raison) {
             setError("Veuillez remplir tous les champs obligatoires");
+            return;
+        }
+
+        // ✅ Vérification côté frontend : le type doit être autorisé
+        if (!allowedTypes.some(t => t.value === formData.type_mouvement)) {
+            setError("Vous n'avez pas les permissions pour ce type de mouvement");
             return;
         }
 
@@ -88,10 +103,9 @@ const NouveauMouvement = () => {
         setError(null);
 
         try {
-            // ✅ Préparer les données au format attendu par le backend
             const payload = {
                 id_bien: parseInt(formData.id_bien),
-                type_mouvement: formData.type_mouvement, // Déjà en majuscules
+                type_mouvement: formData.type_mouvement,
                 date_mouvement: formData.date_mouvement,
                 localisation_source: formData.localisation_source || null,
                 localisation_destination: formData.localisation_destination || null,
@@ -99,20 +113,13 @@ const NouveauMouvement = () => {
                 raison: formData.raison,
                 piece_justificative: formData.piece_justificative || null
             };
-            
-            console.log('Payload envoyé:', payload); // 🔍 Débogage
-            
+
             await mouvementsService.create(payload);
-            navigate('/mouvements');
+            navigate('/mouvements/liste');
         } catch (err) {
-            console.error('Erreur complète:', err);
-            console.error('Réponse erreur:', err.response?.data);
-            
-            // ✅ Gérer correctement l'erreur de validation
             if (err.response?.data?.detail) {
                 const detail = err.response.data.detail;
                 if (Array.isArray(detail)) {
-                    // Format de validation Pydantic
                     const messages = detail.map(d => `${d.loc.join('.')}: ${d.msg}`);
                     setError(messages.join(', '));
                 } else if (typeof detail === 'string') {
@@ -139,6 +146,26 @@ const NouveauMouvement = () => {
 
     const showJustificatifs = ['CESSION', 'SORTIE'].includes(formData.type_mouvement);
 
+    // ✅ Message si aucun type autorisé
+    if (allowedTypes.length === 0) {
+        return (
+            <div className="max-w-4xl mx-auto p-6">
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                    <h2 className="text-xl font-bold text-yellow-800 mb-2">⚠️ Accès non autorisé</h2>
+                    <p className="text-yellow-700">
+                        Votre rôle ne vous permet pas de créer des mouvements de biens.
+                    </p>
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="mt-4 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+                    >
+                        ← Retour
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="max-w-4xl mx-auto p-6">
             <div className="flex items-center gap-3 mb-8">
@@ -152,13 +179,12 @@ const NouveauMouvement = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-                
                 {/* Carte 1 : Sélection du Bien */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                         📍 1. Bien concerné
                     </h3>
-                    
+
                     {!bien ? (
                         <div className="relative">
                             <input
@@ -196,9 +222,9 @@ const NouveauMouvement = () => {
                                 <p className="font-bold text-lg">{bien.marque || bien.fabricant} {bien.modele || ''}</p>
                                 <span className="inline-block mt-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full">{bien.type_bien}</span>
                             </div>
-                            <button 
-                                type="button" 
-                                onClick={() => { setBien(null); setFormData(prev => ({ ...prev, id_bien: '' })); }} 
+                            <button
+                                type="button"
+                                onClick={() => { setBien(null); setFormData(prev => ({ ...prev, id_bien: '' })); }}
                                 className="text-sm text-red-600 hover:text-red-800 font-medium"
                             >
                                 Changer
@@ -207,13 +233,13 @@ const NouveauMouvement = () => {
                     )}
                 </div>
 
-                {/* Carte 2 : Type de mouvement (DESIGN AMÉLIORÉ) */}
+                {/* Carte 2 : Type de mouvement - FILTRÉ SELON LE RÔLE */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                         📋 2. Type de mouvement <span className="text-red-500">*</span>
                     </h3>
-                    
-                    {/* Grille visuelle des types */}
+
+                    {/* ✅ Grille filtrée selon le rôle */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {allowedTypes.map((type) => {
                             const isSelected = formData.type_mouvement === type.value;
@@ -224,15 +250,17 @@ const NouveauMouvement = () => {
                                     onClick={() => handleChange('type_mouvement', type.value)}
                                     className={`
                                         relative p-4 rounded-xl border-2 text-left transition-all duration-200 group
-                                        ${isSelected 
-                                            ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-200' 
+                                        ${isSelected
+                                            ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-200'
                                             : 'border-gray-200 bg-white hover:border-blue-300 hover:shadow-sm'
                                         }
                                     `}
                                 >
                                     {isSelected && (
                                         <div className="absolute top-2 right-2 bg-blue-500 text-white rounded-full p-1">
-                                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+                                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path>
+                                            </svg>
                                         </div>
                                     )}
                                     <div className={`text-2xl mb-2 ${isSelected ? 'scale-110' : 'group-hover:scale-110'} transition-transform origin-left`}>
@@ -248,12 +276,15 @@ const NouveauMouvement = () => {
                             );
                         })}
                     </div>
-                    
-                    {allowedTypes.length === 0 && (
-                        <div className="p-4 bg-yellow-50 text-yellow-700 rounded-lg text-sm">
-                            ⚠️ Vous n'avez pas les permissions nécessaires pour créer ce type de mouvement.
-                        </div>
-                    )}
+
+                    {/* ✅ Indication du rôle */}
+                    <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                        <p className="text-xs text-gray-600">
+                            <strong>Votre rôle :</strong> {user?.roles?.join(', ') || 'Non défini'}
+                            <br />
+                            <strong>Types autorisés :</strong> {allowedTypes.map(t => t.value).join(', ')}
+                        </p>
+                    </div>
                 </div>
 
                 {/* Carte 3 : Détails du mouvement */}

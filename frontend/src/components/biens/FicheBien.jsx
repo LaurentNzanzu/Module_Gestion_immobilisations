@@ -17,6 +17,7 @@ import { biensService } from '../../services/biens';
 import { useAuth } from '../../hooks/useAuth';
 import { formatDate, formatPrice } from '../../utils/formatters';
 import { ETAT_BIEN_OPTIONS, TYPE_BIEN_LABELS } from '../../utils/constants';
+import { canCreateAnyMouvement, canCalculateAmortissement } from '../../utils/permissions';
 import QRCodeGenerator from '../common/QRCodeGenerator';
 import ConfirmDialog from '../common/ConfirmDialog';
 import ComposantsList from '../composants/ComposantsList';
@@ -96,12 +97,6 @@ const FicheBien = () => {
         }
     };
 
-    // ✅ Vérifie si l'utilisateur peut calculer l'amortissement
-    const canCalculateAmortissement = () => {
-        // Le comptable, l'admin et le DG peuvent calculer l'amortissement
-        return hasRole('COMPTABLE') || hasRole('ADMIN') || hasRole('DG');
-    };
-
     // ✅ Ouverture du modal d'amortissement
     const handleOpenAmortissement = () => {
         setShowAmortissementModal(true);
@@ -112,7 +107,6 @@ const FicheBien = () => {
         setShowAmortissementModal(false);
         if (amortissementSuccess) {
             setAmortissementSuccess(false);
-            // Optionnel: recharger les données du bien si nécessaire
             fetchBien();
         }
     };
@@ -279,8 +273,8 @@ const FicheBien = () => {
                     </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                    {/* ✅ Bouton Calculer l'amortissement - visible uniquement pour COMPTABLE, ADMIN, DG */}
-                    {canCalculateAmortissement() && (
+                    {/* Bouton Calculer l'amortissement - visible uniquement pour COMPTABLE, ADMIN, DG */}
+                    {canCalculateAmortissement(user) && (
                         <Tooltip title="Calculer l'amortissement">
                             <IconButton 
                                 onClick={handleOpenAmortissement} 
@@ -505,7 +499,7 @@ const FicheBien = () => {
                                 </Paper>
                                 <HistoriqueMouvements
                                     bienId={bien.id_bien}
-                                    readOnly={!canCreateMouvementType('TRANSFERT')}
+                                    readOnly={!canCreateAnyMouvement(user)}
                                 />
                             </Box>
                         )}
@@ -598,14 +592,13 @@ const FicheBien = () => {
                                     fullWidth
                                     startIcon={<DirectionsCar />}
                                     onClick={() => navigate(`/mouvements/nouveau?bien_id=${bien.id_bien}`)}
-                                    disabled={!canCreateMouvementType('TRANSFERT')}
+                                    disabled={!canCreateAnyMouvement(user)}
                                     sx={{ bgcolor: '#9c27b0', '&:hover': { bgcolor: '#7b1fa2' } }}
                                 >
                                     + Nouveau mouvement
                                 </Button>
                             </Grid>
-                            {/* ✅ Bouton Calculer l'amortissement dans la colonne droite également (optionnel mais visible) */}
-                            {canCalculateAmortissement() && (
+                            {canCalculateAmortissement(user) && (
                                 <Grid item xs={12} sx={{ mt: 1 }}>
                                     <Button
                                         variant="contained"

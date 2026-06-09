@@ -1,8 +1,6 @@
-# backend/app/services/validation_service.py
 from sqlalchemy.orm import Session
 from typing import Optional, List
 from datetime import datetime
-
 from ..models.validation import Validation, OrdreValidation, DecisionValidation
 from ..models.besoin import Besoin, StatutBesoin
 from ..models.panne import Panne, StatutPanne
@@ -15,7 +13,7 @@ class ValidationService:
     def __init__(self, db: Session):
         self.db = db
         self.notification_service = NotificationService(db)
-
+    
     def get_besoins_en_attente(self, role: str) -> List[dict]:
         besoins = []
         
@@ -52,7 +50,7 @@ class ValidationService:
                 ]
             })
         return result
-
+    
     def valider_besoin(self, besoin_id: int, id_validateur: int, ordre_validateur: str, decision: str, commentaire: str = None) -> dict:
         besoin = self.db.query(Besoin).filter(Besoin.id_besoin == besoin_id).first()
         if not besoin:
@@ -79,6 +77,7 @@ class ValidationService:
         )
         self.db.add(validation)
         
+        # Récupérer le technicien associé à la panne
         panne = self.db.query(Panne).filter(Panne.id_panne == besoin.id_panne).first()
         id_technicien = panne.id_technicien if panne else None
         
@@ -90,7 +89,7 @@ class ValidationService:
             # 🆕 Notification de rejet au technicien
             if id_technicien:
                 self.notification_service.envoyer_notification(
-                    id_destinataire=id_technicien,
+                    ids_destinataires=id_technicien,  # ✅ Correction: peut être un int
                     type_notif=TypeNotificationEnum.BESOIN_REJETE,
                     titre=f"❌ Besoin rejeté - {besoin.numero_demande}",
                     contenu=f"Votre demande {besoin.numero_demande} a été rejetée par {ordre_validateur}. Motif: {commentaire or 'Non spécifié'}",
@@ -105,7 +104,7 @@ class ValidationService:
                 # 🆕 Notification de validation finale au technicien
                 if id_technicien:
                     self.notification_service.envoyer_notification(
-                        id_destinataire=id_technicien,
+                        ids_destinataires=id_technicien,  # ✅ Correction: peut être un int
                         type_notif=TypeNotificationEnum.BESOIN_VALIDE,
                         titre=f"✅ Besoin approuvé - {besoin.numero_demande}",
                         contenu=f"Votre demande {besoin.numero_demande} a été approuvée. Les travaux peuvent commencer.",
@@ -130,7 +129,7 @@ class ValidationService:
                 
                 for validateur in prochains_validateurs:
                     self.notification_service.envoyer_notification(
-                        id_destinataire=validateur.id,
+                        ids_destinataires=validateur.id,  # ✅ Correction: peut être un int
                         type_notif=type_notif,
                         titre=titre,
                         contenu=contenu,
@@ -146,7 +145,7 @@ class ValidationService:
             "statut": besoin.statut.value,
             "montant_total": besoin.montant_total
         }
-
+    
     def get_workflow_details(self, besoin_id: int) -> dict:
         besoin = self.db.query(Besoin).filter(Besoin.id_besoin == besoin_id).first()
         if not besoin:
@@ -195,7 +194,7 @@ class ValidationService:
                     break
         
         return workflow
-
+    
     def get_historique_validations(self, besoin_id: int) -> List[dict]:
         validations = self.db.query(Validation).filter(
             Validation.id_besoin == besoin_id

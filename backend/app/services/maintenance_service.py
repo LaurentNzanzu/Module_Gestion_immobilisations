@@ -1,3 +1,5 @@
+from asyncio.log import logger
+
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, func
 from typing import Optional, List
@@ -5,12 +7,16 @@ from datetime import datetime, timedelta, timezone
 from ..models.maintenance import Maintenance, TypeMaintenance, StatutMaintenance
 from ..models.bien import Bien
 from ..models.utilisateur import Utilisateur
+from ..models.role import Role
 from ..schemas.maintenance import MaintenanceCreate, MaintenanceUpdate
+from ..services.notification_service import NotificationService
+from ..models.notification import TypeNotificationEnum
 
 class MaintenanceService:
     def __init__(self, db: Session):
         self.db = db
-
+        self.notification_service = NotificationService(db)
+    
     def planifier_maintenance(self, data: MaintenanceCreate, id_technicien: int) -> Maintenance:
         """Planifie une nouvelle maintenance"""
         bien = self.db.query(Bien).filter(Bien.id_bien == data.id_bien).first()
@@ -19,7 +25,7 @@ class MaintenanceService:
         
         # ✅ CORRECTION : Utiliser datetime.now(timezone.utc) pour comparer avec des datetime aware
         now = datetime.now(timezone.utc)
-        date_planifiee = data.date_planifiee
+        date_planifiee = data.date_planifiee 
         # Si la date est naive, la convertir en aware UTC
         if date_planifiee.tzinfo is None:
             date_planifiee = date_planifiee.replace(tzinfo=timezone.utc)
@@ -40,21 +46,36 @@ class MaintenanceService:
         self.db.add(maintenance)
         self.db.commit()
         self.db.refresh(maintenance)
+        
+        # 🆕 NOTIFICATION: Alerter tous les techniciens
+        try:
+            techniciens = self.db.query(Utilisateur).join(Role).filter(Role.nom == "TECHNICIEN").all()
+            if techniciens:
+                self.notification_service.envoyer_notification(
+                    ids_destinataires=[t.id for t in techniciens],  # ✅ Liste d'IDs
+                    type_notif=TypeNotificationEnum.MAINTENANCE_PLANIFIEE,
+                    titre=f"🔧 Nouvelle maintenance planifiée - {getattr(bien, 'marque', '') or getattr(bien, 'fabricant', '')}",
+                    contenu=f"Une maintenance {data.type_maintenance.value} est planifiée le {data.date_planifiee.strftime('%d/%m/%Y')} pour le bien {getattr(bien, 'marque', '') or getattr(bien, 'fabricant', '')} {getattr(bien, 'modele', '')}",
+                    lien=f"/maintenances/{maintenance.id_maintenance}"
+                )
+        except Exception as e:
+            logger.error(f"Erreur envoi notification maintenance: {e}")
+        
         return maintenance
-
+    
     def get_maintenances_by_bien(self, id_bien: int, skip: int = 0, limit: int = 100) -> List[Maintenance]:
         """Récupère toutes les maintenances d'un bien, triées par date planifiée décroissante"""
         return self.db.query(Maintenance).filter(
             Maintenance.id_bien == id_bien
         ).order_by(Maintenance.date_planifiee.desc()).offset(skip).limit(limit).all()
-
+    
     def get_maintenances_by_technicien(self, id_technicien: int, statut: Optional[str] = None) -> List[Maintenance]:
         """Récupère les maintenances assignées à un technicien"""
         query = self.db.query(Maintenance).filter(Maintenance.id_technicien == id_technicien)
         if statut:
             query = query.filter(Maintenance.statut == statut)
         return query.order_by(Maintenance.date_planifiee.asc()).all()
-
+    
     def get_maintenances_a_venir(self, jours: int = 7) -> List[Maintenance]:
         """Récupère les maintenances planifiées dans les X jours"""
         now = datetime.now(timezone.utc)
@@ -64,7 +85,7 @@ class MaintenanceService:
             Maintenance.date_planifiee <= date_limite,
             Maintenance.date_planifiee >= now
         ).order_by(Maintenance.date_planifiee.asc()).all()
-
+    
     def get_maintenances_en_retard(self) -> List[Maintenance]:
         """Récupère les maintenances planifiées non réalisées et en retard"""
         now = datetime.now(timezone.utc)
@@ -72,11 +93,11 @@ class MaintenanceService:
             Maintenance.statut == StatutMaintenance.PLANIFIEE,
             Maintenance.date_planifiee < now
         ).order_by(Maintenance.date_planifiee.asc()).all()
-
+    
     def get_maintenance(self, id_maintenance: int) -> Optional[Maintenance]:
         """Récupère une maintenance par son ID"""
         return self.db.query(Maintenance).filter(Maintenance.id_maintenance == id_maintenance).first()
-
+    
     def update_maintenance(self, id_maintenance: int, data: MaintenanceUpdate) -> Optional[Maintenance]:
         """Met à jour une maintenance"""
         maintenance = self.get_maintenance(id_maintenance)
@@ -88,7 +109,7 @@ class MaintenanceService:
         self.db.commit()
         self.db.refresh(maintenance)
         return maintenance
-
+    
     def demarrer_maintenance(self, id_maintenance: int) -> Optional[Maintenance]:
         """Démarre une intervention"""
         maintenance = self.get_maintenance(id_maintenance)
@@ -100,7 +121,7 @@ class MaintenanceService:
         self.db.commit()
         self.db.refresh(maintenance)
         return maintenance
-
+    
     def terminer_maintenance(self, id_maintenance: int, rapport: str, cout: float, pieces_remplacees: str = None) -> Optional[Maintenance]:
         """Termine une intervention"""
         maintenance = self.get_maintenance(id_maintenance)
@@ -121,7 +142,7 @@ class MaintenanceService:
             self._planifier_prochaine_maintenance_preventive(maintenance)
         
         return maintenance
-
+    
     def _planifier_prochaine_maintenance_preventive(self, maintenance: Maintenance):
         """Planifie automatiquement la prochaine maintenance préventive"""
         nouvelle_date = maintenance.date_fin_reelle + timedelta(days=maintenance.periodicite_jours)
@@ -136,7 +157,7 @@ class MaintenanceService:
         )
         self.db.add(prochaine_maintenance)
         self.db.commit()
-
+    
     def reporter_maintenance(self, id_maintenance: int, nouvelle_date: datetime, motif: str = None) -> Optional[Maintenance]:
         """Reporte une maintenance à une date ultérieure"""
         maintenance = self.get_maintenance(id_maintenance)
@@ -157,7 +178,7 @@ class MaintenanceService:
         self.db.commit()
         self.db.refresh(maintenance)
         return maintenance
-
+    
     def annuler_maintenance(self, id_maintenance: int) -> Optional[Maintenance]:
         """Annule une maintenance"""
         maintenance = self.get_maintenance(id_maintenance)
@@ -170,7 +191,7 @@ class MaintenanceService:
         self.db.commit()
         self.db.refresh(maintenance)
         return maintenance
-
+    
     def get_statistiques(self, annee: int = None) -> dict:
         """Retourne les statistiques des maintenances"""
         query = self.db.query(Maintenance)
@@ -213,7 +234,7 @@ class MaintenanceService:
             "taux_realisation": round(taux_realisation, 2),
             "alertes": alertes
         }
-
+    
     def get_maintenances_en_retard_count(self) -> int:
         """Nombre de maintenances en retard"""
         now = datetime.now(timezone.utc)
@@ -221,7 +242,7 @@ class MaintenanceService:
             Maintenance.statut == StatutMaintenance.PLANIFIEE,
             Maintenance.date_planifiee < now
         ).count()
-
+    
     def calculer_duree_vie_bien(self, id_bien: int) -> dict:
         """Calcule la durée de vie d'un bien basée sur ses maintenances"""
         bien = self.db.query(Bien).filter(Bien.id_bien == id_bien).first()
@@ -249,7 +270,7 @@ class MaintenanceService:
         
         return {
             "id_bien": id_bien,
-            "designation": f"{bien.marque if hasattr(bien, 'marque') else bien.fabricant} {bien.modele if hasattr(bien, 'modele') else ''}",
+            "designation": f"{getattr(bien, 'marque', '') or getattr(bien, 'fabricant', '')} {getattr(bien, 'modele', '')}".strip(),
             "date_acquisition": bien.date_acquisition,
             "age_ans": bien.calcul_age() if hasattr(bien, 'calcul_age') else 0,
             "derniere_maintenance": derniere_maintenance.date_fin_reelle if derniere_maintenance else None,

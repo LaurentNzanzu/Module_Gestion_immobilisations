@@ -46,7 +46,7 @@ class NotificationTriggerService:
                 bien_nom = f"{getattr(bien, 'marque', '')} {getattr(bien, 'modele', '')}".strip() or f"Bien #{bien.id_bien}"
                 
                 notif = self.notif_service.envoyer_notification(
-                    id_destinataire=technicien.id,
+                    ids_destinataires=technicien.id,
                     type_notif=TypeNotificationEnum.ALERTE_FIN_ECHANCE_MAINTENANCE,
                     titre=f"🔧 Maintenance dans 2 jours - {bien_nom}",
                     contenu=f"La maintenance {maintenance.type_maintenance.value} prévue le {maintenance.date_planifiee.strftime('%d/%m/%Y')} approche. Veuillez vous préparer.",
@@ -75,7 +75,7 @@ class NotificationTriggerService:
             
             for comptable in comptables:
                 notif = self.notif_service.envoyer_notification(
-                    id_destinataire=comptable.id,
+                    ids_destinataires=comptable.id,
                     type_notif=TypeNotificationEnum.ALERTE_VNC_ZERO,
                     titre=f"📊 VNC à zéro - {bien_nom}",
                     contenu=f"Le bien '{bien_nom}' a atteint une valeur nette comptable de 0 FCFA. Il est totalement amorti.",
@@ -104,7 +104,7 @@ class NotificationTriggerService:
             for comptable in comptables:
                 nb_biens = len(biens_sans_amort)
                 notif = self.notif_service.envoyer_notification(
-                    id_destinataire=comptable.id,
+                    ids_destinataires=[comptable.id],
                     type_notif=TypeNotificationEnum.RAPPEL_AMORTISSEMENT_MANQUANT,
                     titre=f"⚠️ {nb_biens} bien(s) sans amortissement",
                     contenu=f"{nb_biens} bien(s) n'ont pas d'amortissement calculé pour l'exercice {exercice_courant}. Veuillez procéder au calcul.",
@@ -129,7 +129,7 @@ class NotificationTriggerService:
             
             for dest in destinataires:
                 self.notif_service.envoyer_notification(
-                    id_destinataire=dest.id,
+                    ids_destinataires=[dest.id],
                     type_notif=TypeNotificationEnum.MOUVEMENT_CREE,
                     titre=f"📦 Mouvement enregistré - {mouvement.type_mouvement.value}",
                     contenu=f"Le bien '{bien_nom}' a été {mouvement.type_mouvement.value.lower()} par {mouvement.responsable_sortie or 'inconnu'}. Motif: {mouvement.raison}",
@@ -147,7 +147,7 @@ class NotificationTriggerService:
         
         for comptable in comptables:
             self.notif_service.envoyer_notification(
-                id_destinataire=comptable.id,
+                ids_destinataires=comptable.id,
                 type_notif=TypeNotificationEnum.AMORTISSEMENT_CALCULE,
                 titre=f"📈 Amortissement calculé - {bien_nom}",
                 contenu=f"L'amortissement du bien '{bien_nom}' a été calculé pour l'exercice {amortissement.exercice}. "
