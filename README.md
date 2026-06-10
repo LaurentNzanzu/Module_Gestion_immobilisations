@@ -215,3 +215,6 @@ FROM notifications n;
 
 -- 3. Supprimer l'ancienne colonne id_utilisateur
 ALTER TABLE notifications DROP COLUMN id_utilisateur;
+
+
+# up date 
